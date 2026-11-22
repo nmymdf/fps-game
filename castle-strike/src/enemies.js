@@ -323,8 +323,14 @@ export class Enemy {
       } else { const wv = this.T.h * (k === 'dog' ? 1.5 : 1.05); sw = wv / (box[2] - box[0]); sh = sw / asp; }
       if (this._dd !== 1) { this._dd = 1; this._dm = Math.random() < 0.5 ? 1 : -1; }
       mat.map = dd; mat.emissiveMap = dd;
-      b.scale.set(sw * (0.8 + 0.2 * t) * this._dm, sh * (1.5 - 0.5 * t), 1);
-      b.position.y = -(1 - box[3]) * sh; b.rotation.z = 0; b.position.x = 0; b.position.z = 0;
+      // 屍體平躺在地上：死亡瞬間固定方向，0.3 秒內往後倒下
+      if (this._dyaw === undefined) this._dyaw = b.rotation.y;
+      const fall = Math.min(1, this.deadT / 0.3), ease = fall * fall;
+      const shf = sh * (1 + 0.6 * ease);
+      b.scale.set(sw * this._dm, shf, 1);
+      b.rotation.order = 'YXZ'; b.rotation.set(-Math.PI * 0.4 * ease, this._dyaw, 0);
+      const c = shf * (1 - box[3]) * 0.95 * ease, ny = Math.sin(this._dyaw), nz = Math.cos(this._dyaw);
+      b.position.set(ny * c, 0.02 - (1 - box[3]) * shf * Math.cos(Math.PI * 0.4 * ease), nz * c);
       this.blob.scale.setScalar(1 + Math.min(1, this.deadT / 0.7) * 0.7);
       return;
     }

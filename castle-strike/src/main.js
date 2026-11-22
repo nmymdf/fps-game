@@ -368,7 +368,7 @@ const eyeY = () => EYE - 0.12;
 function hitscan(dx, dy, dz, maxT = 70) {
   const w = G.world, ox = P.x, oy = eyeY(), oz = P.z, lh = Math.hypot(dx, dz);
   let wallT = maxT;
-  if (lh > 1e-6) wallT = Math.min(wallT, w.rayDist(ox, oz, dx / lh, dz / lh, maxT * lh) / lh);
+  if (lh > 1e-6) wallT = Math.min(wallT, w.rayDist(ox, oz, dx / lh, dz / lh, maxT * lh, true, oy, dy / lh) / lh);
   if (dy < -1e-6) wallT = Math.min(wallT, oy / -dy); else if (dy > 1e-6) wallT = Math.min(wallT, (WALL_H - oy) / dy);
   const hit = G.enemies.raycast(ox, oy, oz, dx, dy, dz, wallT);
   const t = hit ? hit.t : wallT;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CELL, WALL_H, THEMES } from './const.js';
 import { DIRS, mulberry32 } from './levelgen.js';
 import { matFor, bannerTex, paintingTex, sprites } from './textures.js';
-import { buildDecor, decorRadius, makeFlame, flames, metal, plain } from './decor.js';
+import { buildDecor, decorRadius, decorHeight, makeFlame, flames, metal, plain } from './decor.js';
 
 const RV = [[0, 0, -1], [0, 0, 1], [1, 0, 0], [-1, 0, 0]]; // 由開放側看牆，向右的方向
 
@@ -304,7 +304,7 @@ export class World {
       this.group.add(o); d._obj = o;
       if (d.block) {
         const r = decorRadius(d.type);
-        this.decorCircles.push({ x: o.position.x, z: o.position.z, r });
+        this.decorCircles.push({ x: o.position.x, z: o.position.z, r, h: decorHeight(d.type) });
         this.decorCell.add(d.gz * this.W + d.gx);
       }
     }
@@ -460,7 +460,7 @@ export class World {
     }
     return { t: maxD, gx: -1, gz: -1 };
   }
-  rayDist(ox, oz, dx, dz, maxD, useDecor = true) {
+  rayDist(ox, oz, dx, dz, maxD, useDecor = true, oy = null, slope = 0) {
     let t = this.castCell(ox, oz, dx, dz, maxD).t;
     if (useDecor) {
       for (const c of this.decorCircles) {
@@ -470,6 +470,7 @@ export class World {
         const perp2 = px * px + pz * pz - proj * proj;
         if (perp2 > c.r * c.r) continue;
         const th = proj - Math.sqrt(c.r * c.r - perp2);
+        if (oy !== null && c.h && oy + slope * th > c.h && oy + slope * (proj + Math.sqrt(c.r * c.r - perp2)) > c.h) continue;
         if (th > 0 && th < t) t = th;
       }
     }
@@ -478,7 +479,7 @@ export class World {
   los(ax, az, bx, bz) {
     const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz);
     if (d < 0.01) return true;
-    return this.rayDist(ax, az, dx / d, dz / d, d - 0.05, true) >= d - 0.06;
+    return this.rayDist(ax, az, dx / d, dz / d, d - 0.05, true, 1.4, 0) >= d - 0.06;
   }
   findInteract(px, pz, yaw, reach = 3.4) {
     const dx = Math.sin(yaw), dz = -Math.cos(yaw);

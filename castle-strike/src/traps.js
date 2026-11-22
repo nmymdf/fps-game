@@ -114,7 +114,7 @@ export class Traps {
       const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.22), new THREE.MeshBasicMaterial({ color: 0x1a1008 })); mark.position.set(0, 0.5, 0.378); g.add(mark);
       const dot = new THREE.Mesh(new THREE.CircleGeometry(0.05, 8), new THREE.MeshBasicMaterial({ color: 0x1a1008 })); dot.position.set(0, 0.34, 0.378); g.add(dot);
       this.group.add(g);
-      const circle = { x, z, r: 0.45 }; this.world.decorCircles.push(circle);
+      const circle = { x, z, r: 0.45, h: 0.95 }; this.world.decorCircles.push(circle);
       this.world.decorCell.add(tr.gz * this.world.W + tr.gx);
       this.barrels.push({ x, z, g, circle, hp: 25, dead: false, fuse: -1 });
     }

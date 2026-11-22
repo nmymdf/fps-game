@@ -149,6 +149,9 @@ export function buildDecor(type, theme, rnd) {
   return g;
 }
 
+export function decorHeight(type) {
+  return { barrel: 1.25, crate: 1.2, table: 0.95, plant: 1.3, urn: 1.1 }[type] ?? 0;
+}
 export function decorRadius(type) {
-  return { pillar: 0.62, barrel: 0.66, crate: 0.7, table: 0.95, statue: 0.62, plant: 0.45, urn: 0.42, candelabra: 0.4, chandelier: 0 }[type] ?? 0.5;
+  return { pillar: 0.62, barrel: 0.66, crate: 0.7, table: 0.8, statue: 0.62, plant: 0.45, urn: 0.42, candelabra: 0.4, chandelier: 0 }[type] ?? 0.5;
 }
