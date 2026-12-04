@@ -113,10 +113,10 @@ body.boss-on #modehud{top:9vh}
 #shieldfx.on{opacity:1}
 #prompt kbd{display:inline-block;min-width:1.6em;padding:0 .35em;border:2px solid #e8c25a;border-radius:8px;background:rgba(0,0,0,.6);color:#e8c25a;margin:0 .15em}
 #mini{position:absolute;right:1.5vw;top:2vh;width:clamp(150px,22vh,260px);height:clamp(150px,22vh,260px);border:2px solid rgba(214,170,70,.6);border-radius:6px;background:rgba(8,6,5,.55)}
-#boss{position:absolute;left:25%;right:25%;top:2.5vh;opacity:0;transition:opacity .4s;text-align:center}
+#boss{position:absolute;left:28%;right:28%;top:2vh;opacity:0;transition:opacity .4s;text-align:center}
 #boss.on{opacity:1}
-#boss .nm{font-size:clamp(20px,3vh,34px);letter-spacing:.3em;color:#ffcf6a;text-shadow:0 2px 6px #000;margin-bottom:6px}
-#boss .bar{height:clamp(14px,2.2vh,24px);border:2px solid #d9ae3c;background:rgba(10,0,0,.7);border-radius:4px;overflow:hidden}
+#boss .nm{font-size:clamp(26px,4.2vh,48px);font-weight:800;letter-spacing:.2em;color:#ffcf6a;text-shadow:0 2px 6px #000;margin-bottom:6px}
+#boss .bar{width:100%;margin:0;position:static;height:clamp(18px,3vh,32px);border:2px solid #d9ae3c;background:rgba(10,0,0,.7);border-radius:4px;overflow:hidden}
 #boss .bar div{height:100%;background:linear-gradient(180deg,#ff6a50,#a01818);width:100%;transition:width .15s}
 #wlist{position:absolute;right:1.5vw;bottom:calc(clamp(96px,15vh,170px) + 2vh);display:flex;gap:8px}
 .wslot{width:clamp(40px,6vh,64px);height:clamp(40px,6vh,64px);border:2px solid rgba(214,170,70,.35);border-radius:6px;background:rgba(10,8,6,.55);display:flex;align-items:center;justify-content:center;font-size:clamp(18px,3vh,32px);font-weight:700;color:#8a7a52}

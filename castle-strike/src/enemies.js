@@ -267,6 +267,10 @@ export class Enemy {
       this.elite = true;
       this.T = { ...B, hp: B.hp * 2, acc: Math.min(1, B.acc * 1.15), cd: B.cd.map((c) => c * 0.7), dmg: B.dmg.map((d) => Math.round(d * 1.2)), pain: B.pain * 0.4, score: B.score * 2, speed: B.speed * 1.1 };
     }
+    if (def.mini) {
+      this.mini = true; this.bossName = def.bossName;
+      this.T = { ...B, hp: B.hp * 7, h: B.h * 1.35, r: B.r * 1.35, acc: Math.min(1, B.acc + 0.1), cd: B.cd.map((c) => c * 0.6), dmg: B.dmg.map((d) => Math.round(d * 1.3)), burst: (B.burst || 1) + 2, pain: 0, score: 3000, speed: B.speed * 0.95, sight: B.sight * 1.3 };
+    }
     this.dm = (mgr.ctx && mgr.ctx.diffMul) ? mgr.ctx.diffMul() : { hp: 1, acc: 1, cd: 1 };
     this.hp = Math.round(this.T.hp * this.dm.hp); this.maxHp = this.hp;
     this.role = def.role || 'mobile'; this.patrol = def.patrol || null; this.pi = 1;
@@ -286,8 +290,17 @@ export class Enemy {
     fl.visible = false; fl.scale.setScalar(def.type === 'boss' ? 0.9 : 0.5); this.fl = fl; mgr.scene.add(fl); this.flT = 0;
     this.light = null;
     mgr.scene.add(this.group);
-    this.boss = def.type === 'boss';
+    this.boss = def.type === 'boss' || !!def.mini;
     this.drop = null;
+    if (this.mini) {
+      if (m.sprite) {
+        const mt = m.mat; mt.color.set(0xffe4b0);
+        m.setFlash = (on) => { mt.emissive.set(on ? 0xffffff : 0x6a3a08); mt.emissiveIntensity = on ? 1.6 : 0.9; mt.emissiveMap = on ? null : mt.map; mt.needsUpdate = true; };
+        m.setFlash(false);
+      }
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.12, 40), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; this.group.add(ring); this.ring = ring;
+    }
     if (this.elite) {
       if (m.sprite) {
         const mt = m.mat; mt.color.set(0xffc4b8);
@@ -510,7 +523,7 @@ export class Enemies {
     const r = e.hp / e.maxHp, ph = r < 0.33 ? 3 : r < 0.66 ? 2 : 1;
     if (ph <= (e.phase || 1)) return;
     e.phase = ph; e.cool = 0.4;
-    const kinds = ph === 2 ? ['guard', 'guard', 'officer'] : ['officer', 'guard', 'heavy', 'guard'];
+    const kinds = e.mini ? (ph === 2 ? ['guard', 'guard'] : ['officer', 'guard']) : ph === 2 ? ['guard', 'guard', 'officer'] : ['officer', 'guard', 'heavy', 'guard'];
     kinds.forEach((type, i) => {
       for (let k = 0; k < 8; k++) {
         const a = (i / kinds.length + k * 0.13) * 6.28 + 0.4, [nx, nz] = this.world.tryMove(e.x, e.z, Math.cos(a) * 3, Math.sin(a) * 3, 0.4);
@@ -519,7 +532,7 @@ export class Enemies {
         ne.summoned = true; ne.x = nx; ne.z = nz; ne.state = 'chase'; this.list.push(ne); break;
       }
     });
-    this.ctx.onBossPhase && this.ctx.onBossPhase(ph);
+    this.ctx.onBossPhase && this.ctx.onBossPhase(ph, e);
   }
   // 執行期生成（守城波次用）：直接進入追擊
   spawn(type, x, z) {

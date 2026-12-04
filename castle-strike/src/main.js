@@ -191,6 +191,7 @@ function triggerAlarm() {
 }
 function exitBlock() {
   if (G.hostage && !G.hostage.freed) return '還有人質沒救出來！';
+  if (G.enemies && G.enemies.list.some((e) => e.mini && !e.dead)) return '先打倒守關魔王！';
   if (G.wave && !G.wave.done) return '先守住所有波次！';
   return '';
 }
@@ -312,7 +313,7 @@ function addItem(type, x, z, sub, drop = false) {
 const enemyCtx = {
   sfx: (n, x, z) => audio.sfx(n, x, z),
   hitPlayer: (dmg, fx, fz) => damagePlayer(dmg, fx, fz),
-  onBossPhase: (ph) => { toast(ph === 2 ? '統領發怒了！援軍趕到！' : '統領瘋狂了！最後援軍！', 'bad'); audio.sfx('locked'); },
+  onBossPhase: (ph, e) => { const n = (e && e.bossName) || '統領'; toast(ph === 2 ? `${n}發怒了！叫來手下！` : `${n}拼命了！最後援軍！`, 'bad'); audio.sfx('locked'); },
   onWake: (e) => {
     if (G.lv && G.lv.cfg.mode === 'sneak') triggerAlarm();
     if (e && e.elite && !G.eliteWarned) { G.eliteWarned = true; toast('精英兵出現！紅色光圈的敵人更耐打', 'bad'); }
@@ -330,7 +331,8 @@ const enemyCtx = {
     else if (e.type === 'dog' && Math.random() < 0.15) dropAt('medkit');
     if (e.elite && G.levelIndex >= 7 && Math.random() < 0.35) dropAt('snipe', 2, 0.4, -0.4);
     if (e.elite) { const r = Math.random(); dropAt(r < 0.45 ? 'medkit' : r < 0.8 ? 'armor' : ['potion_speed', 'shield', 'power'][Math.floor(Math.random() * 3)], 0, -0.5, 0.4); }
-    if (e.type === 'boss') { G.bossDead = true; G.winT = 3.5; toast('統領倒下了！', 'good'); }
+    if (e.type === 'boss' && !e.mini) { G.bossDead = true; G.winT = 3.5; toast('統領倒下了！', 'good'); }
+    if (e.mini) { toast(`${e.bossName} 倒下了！出口已經可以通過`, 'good'); audio.sfx('secret'); P.coins += 800; addItem('medkit', e.x + 0.6, e.z, null, true); const k = ['rounds', 'shells', 'ammo', 'snipe'][Math.floor(Math.random() * 4)]; addItem(k, e.x - 0.6, e.z, null, true); addItem('treasure', e.x, e.z + 0.6, 'crown', true).bonus = true; }
   },
 };
 
@@ -982,7 +984,7 @@ function frame(now, dtOv) {
     // Boss bar
     const boss = G.enemies.list.find((e) => e.boss);
     const showBoss = !!boss && !boss.dead && boss.state !== 'idle';
-    if (showBoss !== bossShown) { bossShown = showBoss; $('boss').classList.toggle('on', showBoss); }
+    if (showBoss !== bossShown) { bossShown = showBoss; $('boss').classList.toggle('on', showBoss); if (boss) $('boss').querySelector('.nm').textContent = boss.bossName || '城堡統領'; }
     if (boss && showBoss) $('boss').querySelector('.bar div').style.width = Math.max(0, boss.hp / boss.maxHp * 100) + '%';
   }
   g.hurt.value = P.hurtFlash * (G.mode === 'title' ? 0 : 1); g.flash.value.set(P.flash * 0.22, P.flash * 0.17, P.flash * 0.05); g.time.value = G.time % 100;
