@@ -37,6 +37,13 @@ export function buildItem(type, sub) {
       for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 8), gold()); b.position.set(-0.15 + i * 0.1, 0.22, 0); g.add(b); const t = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.07, 8), metal(0xb06a30, 0.4)); t.position.set(-0.15 + i * 0.1, 0.34, 0); g.add(t); }
       glow = 0xffe070; scale = 1.5; break;
     }
+    case 'rounds': case 'snipe': {
+      const sn = type === 'snipe';
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.28), plain(sn ? 0x2a2a30 : 0x5a3a22, 0.7)); g.add(box);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.3), plain(sn ? 0xb02a20 : 0x8a6a2a, 0.5)); lid.position.y = 0.12; g.add(lid);
+      for (let i = 0; i < (sn ? 3 : 5); i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(sn ? 0.03 : 0.025, sn ? 0.03 : 0.025, sn ? 0.3 : 0.22, 8), gold()); b.position.set(-0.12 + i * (sn ? 0.12 : 0.06), sn ? 0.29 : 0.25, 0); g.add(b); }
+      glow = sn ? 0xff6050 : 0xffc070; scale = 1.5; break;
+    }
     case 'shells': {
       for (let i = 0; i < 4; i++) {
         const s = new THREE.Group();
@@ -122,7 +129,7 @@ export function buildItem(type, sub) {
     }
   }
   const SK = { food: ['item_food', 0.62], medkit: ['item_medkit', 0.6], ammo: ['item_ammo', 0.56], shells: ['item_shells', 0.5], armor: ['item_armor', 0.7], key_gold: ['item_key_gold', 0.8], key_silver: ['item_key_silver', 0.8],
-    weapon_smg: ['item_gun_smg', 0.46], weapon_shotgun: ['item_gun_shotgun', 0.25], weapon_rifle: ['item_gun_rifle', 0.28] };
+    weapon_smg: ['item_gun_smg', 0.46], weapon_shotgun: ['item_gun_shotgun', 0.25], weapon_rifle: ['item_gun_rifle', 0.28], weapon_sniper: ['item_gun_sniper', 0.34] };
   const TK = { cup: ['item_cup', 0.72], cross: ['item_cross', 0.75], crown: ['item_crown', 0.6], chest: ['item_chest', 0.7] };
   const sk = type === 'treasure' ? TK[sub] : SK[type];
   if (sk && spriteTex(sk[0])) {
@@ -140,5 +147,5 @@ export function buildItem(type, sub) {
 
 export const ITEM_NAME = {
   food: '食物', medkit: '急救包', ammo: '子彈', shells: '散彈', armor: '護甲', key_gold: '金鑰匙', key_silver: '銀鑰匙',
-  weapon_smg: '衝鋒槍', potion_speed: '加速藥水', clock: '時鐘', shield: '無敵護盾', power: '雙倍傷害', weapon_shotgun: '散彈槍', weapon_rifle: '步槍',
+  weapon_smg: '衝鋒槍', potion_speed: '加速藥水', clock: '時鐘', shield: '無敵護盾', power: '雙倍傷害', weapon_shotgun: '散彈槍', weapon_rifle: '步槍', weapon_sniper: '狙擊槍', rounds: '步槍子彈', snipe: '狙擊子彈',
 };

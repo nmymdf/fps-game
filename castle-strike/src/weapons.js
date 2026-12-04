@@ -7,9 +7,12 @@ export const WEAPONS = {
   pistol: { id: 'pistol', name: '手槍', slot: 2, ammo: 'bullets', mag: 12, dmg: [13, 19], rate: 0.27, spread: 0.010, auto: false, reload: 1.05, pellets: 1, kick: 0.07 },
   smg: { id: 'smg', name: '衝鋒槍', slot: 3, ammo: 'bullets', mag: 30, dmg: [9, 13], rate: 0.085, spread: 0.032, auto: true, reload: 1.5, pellets: 1, kick: 0.035 },
   shotgun: { id: 'shotgun', name: '散彈槍', slot: 4, ammo: 'shells', mag: 6, dmg: [7, 10], rate: 0.85, spread: 0.075, auto: false, reload: 0.5, pellets: 9, perShell: true, kick: 0.14 },
-  rifle: { id: 'rifle', name: '步槍', slot: 5, ammo: 'bullets', mag: 10, dmg: [52, 64], rate: 0.66, spread: 0.002, auto: false, reload: 1.7, pellets: 1, kick: 0.1 },
+  rifle: { id: 'rifle', name: '步槍', slot: 5, ammo: 'rounds', mag: 10, dmg: [52, 64], rate: 0.66, spread: 0.002, auto: false, reload: 1.7, pellets: 1, kick: 0.1 },
 };
-export const WEAPON_ORDER = ['knife', 'pistol', 'smg', 'shotgun', 'rifle'];
+WEAPONS.sniper = { id: 'sniper', name: '狙擊槍', slot: 6, ammo: 'snipe', mag: 5, dmg: [115, 135], rate: 1.35, spread: 0.035, scopeSpread: 0.0004, auto: false, reload: 2.4, pellets: 1, kick: 0.16, bolt: true };
+export const AMMO_CAP = { bullets: 200, shells: 50, rounds: 40, snipe: 20 };
+export const AMMO_NAME = { bullets: '子彈', shells: '散彈', rounds: '步槍子彈', snipe: '狙擊子彈' };
+export const WEAPON_ORDER = ['knife', 'pistol', 'smg', 'shotgun', 'rifle', 'sniper'];
 
 
 import { RB, CY, SP, CAP, TOR, CONE } from './shapes.js';
@@ -196,7 +199,7 @@ export class ViewModel {
     this.root = new THREE.Group(); vmScene.add(this.root);
     this.models = {};
     for (const id of WEAPON_ORDER) {
-      const m = buildGun(id); m.group.visible = false; this.root.add(m.group); this.models[id] = m;
+      const m = buildGun(id === 'sniper' ? 'rifle' : id); m.group.visible = false; this.root.add(m.group); this.models[id] = m;
     }
     const sp = sprites();
     this.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: sp.flash, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false }));
@@ -235,7 +238,7 @@ export class ViewModel {
     const k = this.kick;
     const m = this.models[this.cur];
     const amp = moving ? 0.012 : 0.003;
-    const PL = { knife: [0.05, -0.09, -0.5, 0.3, -0.25, 1.15], pistol: [0.04, -0.045, -0.56, 0.22, 0, 1.0], smg: [0.03, -0.07, -0.6, 0.0, 0, 1], shotgun: [0.03, -0.07, -0.6, 0.0, 0, 1], rifle: [0.03, -0.07, -0.6, 0.0, 0, 1] }[this.cur];
+    const PL = { knife: [0.05, -0.09, -0.5, 0.3, -0.25, 1.15], pistol: [0.04, -0.045, -0.56, 0.22, 0, 1.0], smg: [0.03, -0.07, -0.6, 0.0, 0, 1], shotgun: [0.03, -0.07, -0.6, 0.0, 0, 1], rifle: [0.03, -0.07, -0.6, 0.0, 0, 1], sniper: [0.03, -0.07, -0.6, 0.0, 0, 1] }[this.cur];
     let px = PL[0] + Math.sin(this.bob * 0.5) * amp * 1.4, py = PL[1] + Math.abs(Math.sin(this.bob * 0.5)) * amp - lower * 0.35, pz = PL[2] + k * 0.05;
     let rx = k * 0.07 - lower * 0.5, ry = PL[3], rz = PL[4];
     // 換彈動畫

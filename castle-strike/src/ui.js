@@ -8,6 +8,7 @@ import smgUrl from './img/smg_rear.webp';
 import shotgunUrl from './img/shotgun_rear.webp';
 import rifleUrl from './img/rifle_rear.webp';
 import knifeUrl from './img/gun_knife.webp';
+import sniperUrl from './img/sniper_rear.webp';
 // 武器圖擺放：h=高度(vh) asp=寬/高 m=槍口在圖上的位置 d=槍管朝後方向 t=槍口離準星距離(vh)
 // 槍口放在準星的右下方、沿槍管方向，所以槍管延長線正好穿過準星中心
 export const GUNCFG = {
@@ -15,6 +16,7 @@ export const GUNCFG = {
   smg: { url: smgUrl, rot: 0, h: 44.2, asp: 1.041, m: [0.581, 0.002], d: [-0.192, 0.981], o: [5, -2], t: 0, fl: 0.1, org: '70% 80%' },
   shotgun: { url: shotgunUrl, rot: 0, h: 40.1, asp: 1.040, m: [0.501, 0.003], d: [0.001, 1.000], o: [4, -2], t: 0, fl: 0.1, org: '70% 80%' },
   rifle: { url: rifleUrl, rot: 0, h: 44.1, asp: 1.063, m: [0.574, 0.002], d: [-0.188, 0.982], o: [5, -2], t: 0, fl: 0.1, org: '70% 80%' },
+  sniper: { url: sniperUrl, rot: 0, h: 40, asp: 1045 / 409, m: [0.36, 0.046], d: [0.841, 0.54], t: 6, fl: 0.06, org: '80% 90%' },
   knife: { url: knifeUrl, h: 90, asp: 1, abs: [-19.8, -3], fl: 0, org: '75% 30%' },
 };
 for (const c of Object.values(GUNCFG)) if (c.d) { const a = (c.rot || 0) * Math.PI / 180; c.d = [c.d[0] * Math.cos(a) - c.d[1] * Math.sin(a), c.d[0] * Math.sin(a) + c.d[1] * Math.cos(a)]; }
@@ -73,16 +75,25 @@ const CSS = `
 @keyframes tin{from{transform:translateX(-30px);opacity:0}}
 #prompt{position:absolute;left:0;right:0;bottom:calc(clamp(96px,15vh,170px) + 4vh);text-align:center;font-size:clamp(26px,4.2vh,46px);font-weight:700;text-shadow:0 2px 8px #000,0 0 18px #000;opacity:0;transition:opacity .15s}
 #prompt.on{opacity:1}
+#scope{position:absolute;inset:0;display:none;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 36vh,#000 36.3vh)}
+#scope.on{display:block}
+#scope .sc-ring{position:absolute;left:50%;top:50%;width:72.6vh;height:72.6vh;margin:-36.3vh;border-radius:50%;box-shadow:inset 0 0 6vh 1vh rgba(0,0,0,.85),0 0 0 .6vh #111}
+#scope .sc-h{position:absolute;left:calc(50% - 36vh);width:72vh;top:50%;height:2px;margin-top:-1px;background:linear-gradient(90deg,#000 0,#000 40%,transparent 40%,transparent 60%,#000 60%)}
+#scope .sc-h::after{content:'';position:absolute;left:46%;width:8%;top:0;height:1px;background:#000}
+#scope .sc-v{position:absolute;top:calc(50% - 36vh);height:72vh;left:50%;width:2px;margin-left:-1px;background:linear-gradient(180deg,transparent 0,transparent 60%,#000 60%)}
+#scope .sc-tip{position:absolute;left:50%;bottom:20vh;transform:translateX(-50%);font-size:clamp(20px,3vh,34px);color:#e8c25a;text-shadow:0 2px 4px #000}
+body.scoped #gun2d,body.scoped #cross{visibility:hidden!important;opacity:0!important}
+#wname{white-space:nowrap;letter-spacing:.04em}
 #modehud{position:absolute;left:25%;right:25%;top:2.5vh;text-align:center;font-size:clamp(30px,5.2vh,60px);font-weight:900;letter-spacing:.05em;text-shadow:0 2px 6px #000,0 0 14px rgba(0,0,0,.8);opacity:0;transition:opacity .3s;color:#fff;font-variant-numeric:tabular-nums}
 #modehud.on{opacity:1}#modehud.red{color:#ff5a4a}#modehud.green{color:#8ae88a}#modehud.gold{color:#ffd870}
 #modehud.pulse{animation:mp .5s infinite alternate}@keyframes mp{from{opacity:1}to{opacity:.45}}
 body.boss-on #modehud{top:9vh}
 #alarmfx{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 14vh 3vh rgba(255,30,20,.6)}
 #alarmfx.on{animation:af .7s infinite alternate}@keyframes af{from{opacity:.15}to{opacity:1}}
-#s-shop .panel{min-width:72vw;max-width:94vw;padding:1.6vh 2.4vw}#s-shop h2{margin:0 0 .6vh;font-size:clamp(30px,5vh,56px)}
+#s-shop .panel{min-width:72vw;max-width:94vw;padding:1.2vh 2.4vw;margin-top:3vh}#s-shop h2{margin:0 0 .6vh;font-size:clamp(30px,5vh,56px)}
 .coins{font-size:clamp(24px,3.8vh,44px);color:#ffd870;margin-bottom:.6vh;display:flex;justify-content:space-between}
 .coins b{font-variant-numeric:tabular-nums;color:#fff}
-.srow{display:grid;grid-template-columns:3.2vh 1fr 12vw;gap:2vw;align-items:center;text-align:left;font-size:clamp(22px,3.4vh,40px);padding:.45vh 1vw;border-bottom:1px solid rgba(214,170,70,.2);cursor:pointer;border-left:6px solid transparent}
+.srow{display:grid;grid-template-columns:3.2vh 1fr 12vw;gap:2vw;align-items:center;text-align:left;font-size:clamp(20px,3.1vh,38px);padding:.25vh 1vw;border-bottom:1px solid rgba(214,170,70,.2);cursor:pointer;border-left:6px solid transparent}
 .srow.cur{background:rgba(214,170,70,.14);border-left-color:#e8c25a}
 .srow .chk{width:3.2vh;height:3.2vh;border:3px solid #e8c25a;border-radius:6px;display:inline-block;position:relative}
 .srow.on .chk::after{content:'';position:absolute;left:30%;top:6%;width:26%;height:56%;border:solid #7ae27a;border-width:0 5px 5px 0;transform:rotate(45deg)}
@@ -156,6 +167,7 @@ export function mountUI() {
   <div id="wlist"></div>
   <div id="prompt"></div>
   <div id="buffs"></div>
+  <div id="scope"><div class="sc-ring"></div><div class="sc-h"></div><div class="sc-v"></div><div class="sc-tip">右鍵 收鏡</div></div>
   <div id="modehud"></div>
   <div id="alarmfx"></div>
   <div id="shieldfx"></div>

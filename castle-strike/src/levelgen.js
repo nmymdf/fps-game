@@ -30,7 +30,7 @@ export const LEVELS = [
   { name: '限時逃脫', size: 52, rooms: 13, minRoom: 5, maxW: 11, maxH: 9, gates: 1, dens: 40, theme: 'hall', mode: 'escape', trap: 1.0, seed: 2929,
     foes: { guard: 60, dog: 20, officer: 20 }, weapon: null },
   { name: '城牆哨塔', size: 50, rooms: 12, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 14, theme: 'courtyard', seed: 7707,
-    foes: { guard: 30, dog: 16, officer: 30, heavy: 24 }, weapon: null },
+    foes: { guard: 30, dog: 16, officer: 30, heavy: 24 }, weapon: 'sniper' },
   { name: '軍械地牢', size: 52, rooms: 13, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 13, theme: 'cellar', seed: 8808,
     foes: { guard: 22, dog: 14, officer: 28, heavy: 36 }, weapon: null },
   { name: '守城之夜', size: 42, rooms: 8, minRoom: 6, maxW: 12, maxH: 10, gates: 0, dens: 20, theme: 'chapel', mode: 'defense', trap: 0.8, seed: 3131,
@@ -52,7 +52,7 @@ function pickWeighted(rnd, table) {
   return Object.keys(table)[0];
 }
 
-function gen(index, seed) {
+function gen(index, seed, opts = {}) {
   const cfg = LEVELS[index];
   const rnd = mulberry32(seed);
   const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
@@ -438,7 +438,7 @@ function gen(index, seed) {
   for (const r of rooms) {
     const area = r.w * r.h;
     const mult = cfg.mode === 'sneak' ? 1.1 : cfg.mode === 'escape' ? 1.2 : index < 3 ? 1.3 : index < 9 ? 1.4 : 1.5;
-    let count = Math.max(1, Math.round(area / cfg.dens * mult));
+    let count = Math.max(1, Math.round(area / cfg.dens * mult * (opts.cnt || 1)));
     if (r === sr) count = 0;
     if (r === chain[1] && index === 0) count = Math.min(count, 2);
     if (r === last && cfg.boss) count = Math.max(count, 5);
@@ -483,7 +483,21 @@ function gen(index, seed) {
     const pickc = (r) => { for (let t = 0; t < 40; t++) { const x = r.x + Math.floor(r2() * r.w), z = r.z + Math.floor(r2() * r.h); if (ok(x, z)) return [x, z]; } return null; };
     const WD = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     // 精英兵
-    for (const e of level.enemies) if (index > 0 && ['guard', 'officer', 'heavy'].includes(e.type) && r2() < 0.08 + index * 0.008) e.elite = true;
+    for (const e of level.enemies) if (index > 0 && ['guard', 'officer', 'heavy'].includes(e.type) && r2() < (0.08 + index * 0.008) * (opts.elite || 1)) e.elite = true;
+    // 敵人角色：留守（不離開房間）、巡邏、機動
+    for (const e of level.enemies) {
+      const rid = roomId[idx(W, e.gx, e.gz)], room = rid >= 0 ? rooms[rid] : null;
+      if (e.type === 'boss') { e.role = 'hold'; if (room) e.home = [room.x, room.z, room.w, room.h]; continue; }
+      if (e.type === 'dog') { e.role = 'mobile'; continue; }
+      const roll = r2();
+      if (room && roll < 0.5) { e.role = 'hold'; e.home = [room.x, room.z, room.w, room.h]; continue; }
+      if (roll < 0.78 || !room) {
+        const others = rooms.filter((o) => o !== room && o !== sr).sort((a, b) => Math.hypot(a.cx - e.gx, a.cz - e.gz) - Math.hypot(b.cx - e.gx, b.cz - e.gz)).slice(0, 3);
+        const o = others[Math.floor(r2() * others.length)];
+        if (o) { e.role = 'patrol'; e.patrol = [[e.gx, e.gz], [o.cx, o.cz]]; continue; }
+      }
+      e.role = 'mobile';
+    }
     // 牆邊可打破的雜物
     const BREAK = { courtyard: ['crate', 'barrel', 'plant'], hall: ['urn', 'plant', 'urn'], library: ['crate', 'urn'], cellar: ['barrel', 'crate'], chapel: ['urn', 'urn', 'crate'], throne: ['urn'] }[cfg.theme] || ['crate'];
     for (const r of rooms) {
@@ -538,7 +552,9 @@ function gen(index, seed) {
         }
       }
       if (cfg.mode === 'escape' && r2() < 0.6) { const c = pickc(r); if (c) { level.items.push({ type: 'clock', gx: c[0], gz: c[1] }); take(c[0], c[1]); } }
-      if (r2() < 0.35) { const c = pickc(r); if (c) { level.items.push({ type: 'ammo', gx: c[0], gz: c[1] }); take(c[0], c[1]); } }
+      if (r2() < 0.3) { const c = pickc(r); if (c) { level.items.push({ type: 'ammo', gx: c[0], gz: c[1] }); take(c[0], c[1]); } }
+      if (index >= 2 && r2() < 0.16) { const c = pickc(r); if (c) { level.items.push({ type: 'rounds', gx: c[0], gz: c[1] }); take(c[0], c[1]); } }
+      if (index >= 7 && r2() < 0.1) { const c = pickc(r); if (c) { level.items.push({ type: 'snipe', gx: c[0], gz: c[1] }); take(c[0], c[1]); } }
       if (r2() < 0.3) {
         const c = pickc(r);
         if (c) { level.items.push({ type: ['potion_speed', 'shield', 'power'][Math.floor(r2() * 3)], gx: c[0], gz: c[1] }); take(c[0], c[1]); }
@@ -602,10 +618,10 @@ export function validate(level) {
   return errs;
 }
 
-export function generateLevel(index) {
+export function generateLevel(index, opts = {}) {
   const base = LEVELS[index].seed;
   for (let t = 0; t < 400; t++) {
-    const lv = gen(index, base + t * 7919);
+    const lv = gen(index, base + t * 7919, opts);
     if (!lv) continue;
     const errs = validate(lv);
     if (errs.length === 0) { lv.tries = t + 1; return lv; }

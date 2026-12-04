@@ -269,6 +269,8 @@ export class Enemy {
     }
     this.dm = (mgr.ctx && mgr.ctx.diffMul) ? mgr.ctx.diffMul() : { hp: 1, acc: 1, cd: 1 };
     this.hp = Math.round(this.T.hp * this.dm.hp); this.maxHp = this.hp;
+    this.role = def.role || 'mobile'; this.patrol = def.patrol || null; this.pi = 1;
+    if (def.home) { const [hx, hz, hw, hh] = def.home; this.home = [hx * CELL + 0.45, hz * CELL + 0.45, (hx + hw) * CELL - 0.45, (hz + hh) * CELL - 0.45]; }
     this.strafeT = 0; this.strafeDir = Math.random() < 0.5 ? 1 : -1; this.style = Math.random();
     this.x = (def.gx + 0.5) * CELL; this.z = (def.gz + 0.5) * CELL;
     this.face = Math.atan2(Math.cos(def.angle), Math.sin(def.angle)); // 模型 +z 為正面
@@ -452,7 +454,7 @@ export class Enemies {
   }
   // 包抄：選一個在玩家另一側的格子，先繞過去
   maybeFlank(e) {
-    if (e.boss || e.type === 'dog' || e.type === 'heavy' || e.summoned || Math.random() > 0.35) return;
+    if (e.boss || e.role === 'hold' || e.type === 'dog' || e.type === 'heavy' || e.summoned || Math.random() > 0.35) return;
     const f = this.field; if (!f) return;
     const W = this.world.W, p = this.pp; if (!p) return;
     const ea = Math.atan2(e.x - p.x, e.z - p.z), cand = [];
@@ -600,13 +602,20 @@ export class Enemies {
       const los = p.alive && dist < 60 && this.world.los(e.x, e.z, p.x, p.z);
       const toP = Math.atan2(dx, dz);
       let moving = false;
+      const px0 = e.x, pz0 = e.z;
       switch (e.state) {
         case 'idle': {
           if (!p.alive) break;
           // 偶爾轉頭
           const dot = Math.sin(e.face) * dx / (dist || 1) + Math.cos(e.face) * dz / (dist || 1);
           const seeRange = p.moving || p.firing ? T.sight : T.sight * 0.6;
-          if (los && ((dot > 0.15 && dist < seeRange) || (dist < 4.5 && (dot > -0.25 || (p.moving && dist < 2))))) this.wake(e, 0.25 + Math.random() * 0.5);
+          if (los && ((dot > 0.15 && dist < seeRange) || (dist < 4.5 && (dot > -0.25 || (p.moving && dist < 2))))) { this.wake(e, 0.25 + Math.random() * 0.5); break; }
+          if (e.role === 'patrol' && e.patrol) {
+            if (!e.pf) e.pf = e.patrol.map(([gx, gz]) => this.world.distField(gx, gz, 90));
+            const f = e.pf[e.pi], [cx, cz] = e.cell;
+            if (f[cz * W + cx] <= 0 || f[cz * W + cx] < 0) { e.pi = 1 - e.pi; e.waitT = 1.5 + Math.random() * 2; }
+            if (e.waitT > 0) e.waitT -= dt; else moving = this.follow(e, dt, T.speed * 0.4, f);
+          }
           break;
         }
         case 'alert': {
@@ -622,6 +631,7 @@ export class Enemies {
           if (!p.alive) { e.state = 'idle'; break; }
           e.cool -= dt;
           const inRange = los && dist < T.range;
+          if (e.role === 'hold' && !los && !e.boss) { this.turnTo(e, toP, dt, 4); e.flankF = null; break; }
           if (e.flankF && los && dist < 10) e.flankF = null;
           const canStrafe = !T.melee && !e.boss && e.type !== 'heavy';
           if (e.strafeT > 0 && canStrafe) {
@@ -683,6 +693,7 @@ export class Enemies {
           break;
         }
       }
+      if (e.role === 'hold' && e.home && !e.boss) { const h = e.home; if (e.x < h[0] || e.x > h[2] || e.z < h[1] || e.z > h[3]) { e.x = px0; e.z = pz0; } }
       e.animate(dt, moving);
     }
   }

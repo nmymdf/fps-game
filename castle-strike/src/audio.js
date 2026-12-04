@@ -322,6 +322,7 @@ export class AudioEngine {
       case 'smg': gun(150, 0.9, 0.1, 0.08, 8000); break;
       case 'shotgun': gun(90, 1.3, 0.5, 0.3, 6000); sy.noise(t + 0.01, 0.35, 0.4 * v, { type: 'bandpass', f0: 1200, f1: 300 }); break;
       case 'rifle': gun(110, 1.4, 0.4, 0.22, 10000); break;
+      case 'sniper': gun(85, 1.8, 0.55, 0.3, 9000); break;
       case 'shot_guard': gun(140, 0.8, 0.16, 0.1, 7000); break;
       case 'shot_officer': gun(200, 0.9, 0.12, 0.07, 9000); break;
       case 'shot_heavy': gun(80, 1.1, 0.4, 0.25, 5000); break;
