@@ -486,8 +486,8 @@ function gen(index, seed, opts = {}) {
     for (const e of level.enemies) if (index > 0 && ['guard', 'officer', 'heavy'].includes(e.type) && r2() < (0.08 + index * 0.008) * (opts.elite || 1)) e.elite = true;
     // 守關魔王：守在出口所在的房間
     if (!cfg.boss && cfg.mode !== 'defense') {
-      const MB = [['guard', '城門守衛隊長'], ['officer', '大廳侍衛長'], ['officer', '藏書閣督察'], ['guard', '夜巡隊長'], ['heavy', '酒窖典獄官'], ['officer', '禮拜塔監軍'], ['heavy', '爆破隊長'],
-        ['officer', '哨塔神槍手'], ['heavy', '地牢獄卒長'], ['officer', '守城指揮官'], ['officer', '長廊近衛長'], ['heavy', '藏經室鐵衛']][index] || ['heavy', '守關魔王'];
+      const MB = [['guard', '城門守衛隊長'], ['officer', '大廳侍衛長'], ['officer', '藏書閣督察'], ['guard', '夜巡隊長'], ['warden', '典獄長'], ['officer', '禮拜塔監軍'], ['heavy', '爆破隊長'],
+        ['officer', '哨塔神槍手'], ['giant', '鐵甲巨人'], ['officer', '守城指揮官'], ['officer', '長廊近衛長'], ['doctor', '瘋狂博士']][index] || ['heavy', '守關魔王'];
       const DR = [[1, 0], [-1, 0], [0, 1], [0, -1]], ex = level.exit, fx = ex.x + DR[ex.d][0], fz = ex.z + DR[ex.d][1];
       let rid = roomId[idx(W, fx, fz)], room = rid >= 0 ? rooms[rid] : null;
       if (!room || room === sr) room = rooms.filter((o) => o !== sr).sort((a, b) => Math.hypot(b.cx - sr.cx, b.cz - sr.cz) - Math.hypot(a.cx - sr.cx, a.cz - sr.cz))[0];

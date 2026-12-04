@@ -14,6 +14,9 @@ export const TYPES = {
   guard:   { name: '衛兵', hp: 40, r: 0.36, h: 1.8, speed: 2.6, score: 100, range: 17, dmg: [4, 8], cd: [0.8, 1.6], wind: 0.4, burst: 1, pain: 0.35, acc: 0.8, sight: 20 },
   officer: { name: '軍官', hp: 66, r: 0.36, h: 1.85, speed: 3.3, score: 400, range: 19, dmg: [7, 12], cd: [0.45, 1.0], wind: 0.28, burst: 2, pain: 0.28, acc: 0.95, sight: 24 },
   heavy:   { name: '重裝兵', hp: 150, r: 0.5, h: 2.0, speed: 2.0, score: 700, range: 14, dmg: [16, 24], cd: [1.2, 2.0], wind: 0.5, burst: 1, pain: 0.1, acc: 0.8, sight: 20, pellets: 3 },
+  warden:  { name: '典獄長', big: true, hp: 1500, r: 0.6, h: 2.45, speed: 3.4, score: 8000, range: 4, reach: 3.4, dmg: [14, 20], cd: [0.8, 1.2], wind: 0.35, burst: 1, pain: 0, acc: 1, sight: 40, melee: true },
+  giant:   { name: '鐵甲巨人', big: true, hp: 2600, r: 0.8, h: 2.95, speed: 1.7, score: 10000, range: 24, dmg: [4, 7], cd: [1.6, 2.2], wind: 0.9, burst: 16, pain: 0, acc: 0.7, sight: 40 },
+  doctor:  { name: '瘋狂博士', big: true, hp: 1700, r: 0.5, h: 2.3, speed: 3.2, score: 9000, range: 16, dmg: [6, 9], cd: [1.2, 1.8], wind: 0.5, burst: 2, pain: 0, acc: 0.85, sight: 40 },
   dog:     { name: '軍犬', hp: 26, r: 0.45, h: 1.1, speed: 5.4, score: 200, range: 1.7, dmg: [6, 10], cd: [0.7, 0.9], wind: 0.2, burst: 1, pain: 0.5, acc: 1, sight: 18, melee: true },
   boss:    { name: '城堡統領', hp: 900, r: 0.62, h: 2.6, speed: 2.4, score: 5000, range: 22, dmg: [6, 10], cd: [0.9, 1.4], wind: 0.5, burst: 7, pain: 0, acc: 0.9, sight: 40 },
 };
@@ -257,7 +260,7 @@ function viewFit(k, key, body) {
 }
 const FLASHMAT = new THREE.MeshBasicMaterial({ color: 0xff6a5a });
 
-const SPRITE_TYPES = ['guard', 'officer', 'heavy', 'dog', 'boss'];
+const SPRITE_TYPES = ['guard', 'officer', 'heavy', 'dog', 'boss', 'warden', 'giant', 'doctor'];
 
 export class Enemy {
   constructor(def, mgr) {
@@ -269,7 +272,7 @@ export class Enemy {
     }
     if (def.mini) {
       this.mini = true; this.bossName = def.bossName;
-      this.T = { ...B, hp: B.hp * 7, h: B.h * 1.35, r: B.r * 1.35, acc: Math.min(1, B.acc + 0.1), cd: B.cd.map((c) => c * 0.6), dmg: B.dmg.map((d) => Math.round(d * 1.3)), burst: (B.burst || 1) + 2, pain: 0, score: 3000, speed: B.speed * 0.95, sight: B.sight * 1.3 };
+      this.T = B.big ? { ...B } : { ...B, hp: B.hp * 7, h: B.h * 1.35, r: B.r * 1.35, acc: Math.min(1, B.acc + 0.1), cd: B.cd.map((c) => c * 0.6), dmg: B.dmg.map((d) => Math.round(d * 1.3)), burst: (B.burst || 1) + 2, pain: 0, score: 3000, speed: B.speed * 0.95, sight: B.sight * 1.3 };
     }
     this.dm = (mgr.ctx && mgr.ctx.diffMul) ? mgr.ctx.diffMul() : { hp: 1, acc: 1, cd: 1 };
     this.hp = Math.round(this.T.hp * this.dm.hp); this.maxHp = this.hp;
@@ -293,7 +296,7 @@ export class Enemy {
     this.boss = def.type === 'boss' || !!def.mini;
     this.drop = null;
     if (this.mini) {
-      if (m.sprite) {
+      if (m.sprite && !this.T.big) {
         const mt = m.mat; mt.color.set(0xffe4b0);
         m.setFlash = (on) => { mt.emissive.set(on ? 0xffffff : 0x6a3a08); mt.emissiveIntensity = on ? 1.6 : 0.9; mt.emissiveMap = on ? null : mt.map; mt.needsUpdate = true; };
         m.setFlash(false);
@@ -503,6 +506,10 @@ export class Enemies {
   hurt(e, dmg, head = false, fromX, fromZ) {
     if (e.dead) return false;
     if (head) dmg *= 2.5;
+    if (e.type === 'giant' && this.pp) {
+      const px = this.pp.x - e.x, pz = this.pp.z - e.z, d = Math.hypot(px, pz) || 1, back = (Math.sin(e.face) * px + Math.cos(e.face) * pz) / d < -0.25;
+      if (back) { dmg *= 2.2; this.ctx.onWeak && this.ctx.onWeak(e); } else dmg *= 0.3;
+    }
     e.hp -= dmg; e.flashT = 0.09; e.setFlash(true);
     if (e.state === 'idle') { e.state = 'chase'; e.react = 0; }
     if (e.state === 'alert') { e.state = 'chase'; e.react = 0; }
@@ -523,7 +530,7 @@ export class Enemies {
     const r = e.hp / e.maxHp, ph = r < 0.33 ? 3 : r < 0.66 ? 2 : 1;
     if (ph <= (e.phase || 1)) return;
     e.phase = ph; e.cool = 0.4;
-    const kinds = e.mini ? (ph === 2 ? ['guard', 'guard'] : ['officer', 'guard']) : ph === 2 ? ['guard', 'guard', 'officer'] : ['officer', 'guard', 'heavy', 'guard'];
+    const kinds = e.type === 'warden' ? ['dog', 'dog', 'dog'] : e.type === 'giant' ? ['heavy', 'guard'] : e.type === 'doctor' ? ['officer', 'guard'] : e.mini ? (ph === 2 ? ['guard', 'guard'] : ['officer', 'guard']) : ph === 2 ? ['guard', 'guard', 'officer'] : ['officer', 'guard', 'heavy', 'guard'];
     kinds.forEach((type, i) => {
       for (let k = 0; k < 8; k++) {
         const a = (i / kinds.length + k * 0.13) * 6.28 + 0.4, [nx, nz] = this.world.tryMove(e.x, e.z, Math.cos(a) * 3, Math.sin(a) * 3, 0.4);
@@ -644,6 +651,15 @@ export class Enemies {
           if (!p.alive) { e.state = 'idle'; break; }
           e.cool -= dt;
           const inRange = los && dist < T.range;
+          if (e.type === 'doctor') {
+            e.gasT = (e.gasT ?? 3) - dt; e.tpT = (e.tpT ?? 7) - dt;
+            if (e.gasT <= 0 && los && dist < 18) { e.gasT = 4.5 + Math.random() * 2.5; e.sinceShot = 0; this.ctx.gas && this.ctx.gas(p.x, p.z); }
+            if (e.tpT <= 0) {
+              e.tpT = 6 + Math.random() * 4; const f = this.field, cand = [];
+              for (let i = 0; i < f.length; i++) if (f[i] >= 4 && f[i] <= 9) cand.push(i);
+              if (cand.length) { const c = cand[Math.floor(Math.random() * cand.length)]; this.ctx.fx && this.ctx.fx(e.x, 1.2, e.z, 'smoke', 10); e.x = (c % W + 0.5) * CELL; e.z = (((c / W) | 0) + 0.5) * CELL; this.ctx.fx && this.ctx.fx(e.x, 1.2, e.z, 'smoke', 10); this.ctx.sfx && this.ctx.sfx('gas', e.x, e.z); }
+            }
+          }
           if (e.role === 'hold' && !los && !e.boss) { this.turnTo(e, toP, dt, 4); e.flankF = null; break; }
           if (e.flankF && los && dist < 10) e.flankF = null;
           const canStrafe = !T.melee && !e.boss && e.type !== 'heavy';
@@ -658,7 +674,7 @@ export class Enemies {
             e.strafeT = 0; e.dodge = false;
           }
           if (T.melee) {
-            if (dist < 1.5 && los) { e.state = 'attack'; e.windT = 0; e.hitDone = false; break; }
+            if (dist < (T.reach || 1.5) && los) { e.state = 'attack'; e.windT = 0; e.hitDone = false; break; }
             if (los) { this.turnTo(e, toP, dt, 12); moving = this.moveToward(e, p.x, p.z, T.speed, dt); }
             else moving = this.follow(e, dt, T.speed);
           } else if (e.flankF) {
@@ -685,7 +701,8 @@ export class Enemies {
             e.windT += dt;
             if (!e.hitDone && e.windT > T.wind) {
               e.hitDone = true;
-              if (dist < 1.9 && los) { this.ctx.hitPlayer(Math.round(T.dmg[0] + Math.random() * (T.dmg[1] - T.dmg[0])), e.x, e.z, e); this.ctx.sfx && this.ctx.sfx('bite', e.x, e.z); }
+              if (dist < (T.reach || 1.5) + 0.4 && los) { this.ctx.hitPlayer(Math.round(T.dmg[0] + Math.random() * (T.dmg[1] - T.dmg[0])), e.x, e.z, e); this.ctx.sfx && this.ctx.sfx(e.type === 'warden' ? 'whip' : 'bite', e.x, e.z); }
+              else if (e.type === 'warden') this.ctx.sfx && this.ctx.sfx('whip', e.x, e.z);
             }
             if (e.windT > 0.55) { e.state = 'chase'; e.cool = T.cd[0] + Math.random() * (T.cd[1] - T.cd[0]); }
           } else {

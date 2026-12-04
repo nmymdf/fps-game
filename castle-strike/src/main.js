@@ -318,6 +318,9 @@ const enemyCtx = {
     if (G.lv && G.lv.cfg.mode === 'sneak') triggerAlarm();
     if (e && e.elite && !G.eliteWarned) { G.eliteWarned = true; toast('精英兵出現！紅色光圈的敵人更耐打', 'bad'); }
   },
+  gas: (x, z) => G.breakables && G.breakables.makeGas(x, z),
+  fx: (x, y, z, k, n) => spawnFx(x, y, z, k, n),
+  onWeak: () => { const t = performance.now(); if (t - (G.weakT || 0) > 4000) { G.weakT = t; toast('打中燃料罐弱點！傷害加倍', 'good'); } },
   onShout: (e, n) => { if (G.lv && G.lv.cfg.mode === 'sneak') return; const t = performance.now(); if (t - (G.shoutToastT || 0) > 12000) { G.shoutToastT = t; toast(`敵人呼叫支援！附近 ${n} 名敵人趕來`, 'bad'); } },
   diffMul: () => ({ easy: { hp: 0.8, acc: 0.85, cd: 1.2 }, normal: { hp: 1, acc: 1, cd: 1 }, hard: { hp: 1.3, acc: 1.1, cd: 0.85 } })[settings.diff] || { hp: 1, acc: 1, cd: 1 },
   onKill: (e) => {

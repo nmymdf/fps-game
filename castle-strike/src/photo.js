@@ -21,7 +21,19 @@ import iArmor from './img/item_armor.webp'; import iShells from './img/item_shel
 import iAmmo from './img/item_ammo.webp'; import iCup from './img/item_cup.webp'; import iFood from './img/item_food.webp'; import iKg from './img/item_key_gold.webp'; import iKs from './img/item_key_silver.webp'; import iMed from './img/item_medkit.webp';
 import hostageImg from './img/hostage.webp';
 import sniperItem from './img/sniper_rear.webp';
-Object.assign(SPRITES, { item_gun_sniper: sniperItem, hostage_front: hostageImg, guard_walk1: gW1, guard_walk2: gW2, dog_run1: dR1, dog_run2: dR2, dog_run3: dR3, item_armor: iArmor, item_shells: iShells, item_cross: iCross, item_crown: iCrown, item_chest: iChest, item_gun_smg: iGs, item_gun_shotgun: iGg, item_gun_rifle: iGr, boss_front: bF, boss_back: bB, boss_side: bS, boss_fire: bX, boss_dead: bD, dog_front: dF, dog_back: dB, dog_side: dS, dog_fire: dX, dog_dead: dD, heavy_front: hF, heavy_back: hB, heavy_side: hS, heavy_fire: hX, heavy_dead: hD, guard_front: gF, guard_back: gB, guard_side: gS, guard_fire: gX, guard_dead: gD, officer_front: oF, officer_back: oB, officer_side: oS, officer_fire: oX, officer_dead: oD, item_ammo: iAmmo, item_cup: iCup, item_food: iFood, item_key_gold: iKg, item_key_silver: iKs, item_medkit: iMed });
+import wardenFront from './img/warden_front.webp';
+import wardenSide from './img/warden_side.webp';
+import wardenAttack from './img/warden_attack.webp';
+import wardenDead from './img/warden_dead.webp';
+import giantFront from './img/giant_front.webp';
+import giantSide from './img/giant_side.webp';
+import giantAttack from './img/giant_attack.webp';
+import giantDead from './img/giant_dead.webp';
+import doctorFront from './img/doctor_front.webp';
+import doctorSide from './img/doctor_side.webp';
+import doctorAttack from './img/doctor_attack.webp';
+import doctorDead from './img/doctor_dead.webp';
+Object.assign(SPRITES, { warden_front: wardenFront, warden_back: wardenFront, warden_side: wardenSide, warden_fire: wardenAttack, warden_dead: wardenDead, giant_front: giantFront, giant_back: giantFront, giant_side: giantSide, giant_fire: giantAttack, giant_dead: giantDead, doctor_front: doctorFront, doctor_back: doctorFront, doctor_side: doctorSide, doctor_fire: doctorAttack, doctor_dead: doctorDead, item_gun_sniper: sniperItem, hostage_front: hostageImg, guard_walk1: gW1, guard_walk2: gW2, dog_run1: dR1, dog_run2: dR2, dog_run3: dR3, item_armor: iArmor, item_shells: iShells, item_cross: iCross, item_crown: iCrown, item_chest: iChest, item_gun_smg: iGs, item_gun_shotgun: iGg, item_gun_rifle: iGr, boss_front: bF, boss_back: bB, boss_side: bS, boss_fire: bX, boss_dead: bD, dog_front: dF, dog_back: dB, dog_side: dS, dog_fire: dX, dog_dead: dD, heavy_front: hF, heavy_back: hB, heavy_side: hS, heavy_fire: hX, heavy_dead: hD, guard_front: gF, guard_back: gB, guard_side: gS, guard_fire: gX, guard_dead: gD, officer_front: oF, officer_back: oB, officer_side: oS, officer_fire: oX, officer_dead: oD, item_ammo: iAmmo, item_cup: iCup, item_food: iFood, item_key_gold: iKg, item_key_silver: iKs, item_medkit: iMed });
 
 const SRC = { brick: wallBrick, brick2: wallBrick2, stone: wallStone, marble: wallMarble, floorHex, floorCobble, ceil: ceilBeams, doorWood, doorIron, doorExit };
 const canv = {}, imgs = {};
