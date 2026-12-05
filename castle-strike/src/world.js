@@ -403,6 +403,11 @@ export class World {
     this.dustBase = arr.slice();
     this.group.add(this.dust);
   }
+  applyQuality(q) {
+    this.quality = q;
+    if (this.lantern) this.lantern.castShadow = q !== 'low';
+    if (this.weather && this.weather.obj) { const n = this.weather.N, k = q === 'high' ? 1 : q === 'mid' ? 0.6 : 0.35; this.weather.obj.geometry.setDrawRange(0, Math.floor(n * k) * (this.weather.kind === 'rain' ? 2 : 1)); }
+  }
   update(dt, cam) {
     this.time += dt;
     this.updateLights(dt, cam);

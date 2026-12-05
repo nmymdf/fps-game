@@ -107,7 +107,7 @@ function loadWorld(i) {
   disposeWorld();
   G.levelIndex = i;
   G.lv = generateLevel(i, G.endless ? { ...diffK(), cnt: diffK().cnt * (1 + 0.1 * G.endless.depth), elite: diffK().elite * (1 + 0.2 * G.endless.depth), seed: G.endless.seed } : diffK());
-  G.world = new World(G.lv, scene, settings.quality); G.world.onThunder = () => audio.sfx('thunder');
+  G.world = new World(G.lv, scene, settings.quality); G.world.applyQuality(settings.quality); G.world.onThunder = () => audio.sfx('thunder');
   enableShadows(G.world.group);
   G.world.onDoor = (a, x, z, kind) => audio.sfx(a === 'open' ? 'door_open' : 'door_close', x, z);
   G.world.onPush = (x, z) => { audio.sfx('push', x, z); if (G.mode === 'playing') { G.secrets++; toast('發現秘密！', 'good'); setTimeout(() => audio.sfx('secret'), 700); } };
@@ -884,7 +884,7 @@ for (const k in sv) $(sv[k]).addEventListener('input', (e) => {
 function paintDiff() { [...$('seg-d').children].forEach((b) => b.classList.toggle('on', b.dataset.d === settings.diff)); }
 function paintQuality() { [...$('seg-q').children].forEach((b) => b.classList.toggle('on', b.dataset.q === settings.quality)); }
 $('seg-d').addEventListener('click', (e) => { const d = e.target.dataset && e.target.dataset.d; if (!d) return; settings.diff = d; paintDiff(); save({ settings }); });
-$('seg-q').addEventListener('click', (e) => { const q = e.target.dataset && e.target.dataset.q; if (!q) return; settings.quality = q; eng.setQuality(q); paintQuality(); save({ settings }); });
+$('seg-q').addEventListener('click', (e) => { const q = e.target.dataset && e.target.dataset.q; if (!q) return; settings.quality = q; eng.setQuality(q); paintQuality(); save({ settings }); if (G.world) G.world.applyQuality(q); });
 
 // ======================= 輸入 =======================
 window.addEventListener('keydown', (e) => {
@@ -1021,12 +1021,21 @@ function updatePrompt() {
 }
 
 // ======================= 主迴圈 =======================
+let lowT = 0;
+function autoQuality() {
+  const q = settings.quality === 'high' ? 'mid' : 'low';
+  settings.quality = q; eng.setQuality(q); paintQuality(); save({ settings }); lowT = 0;
+  if (G.world) G.world.applyQuality(q);
+  toast(`畫面有點卡，已自動改成「${q === 'mid' ? '中' : '低'}」畫質（可在暫停選單調回）`);
+}
 let last = performance.now(), fpsEma = 1 / 60, slowT = 0, titleT = 0, musicT = 0, mapT = 0, bossShown = false;
 function frame(now, dtOv) {
   if (dtOv === undefined) { requestAnimationFrame(frame); if (G.manual) return; }
-  let dt = dtOv !== undefined ? dtOv : Math.min(0.05, (now - last) / 1000); last = now; G.time += dt;
-  fpsEma += (dt - fpsEma) * 0.05;
-  slowT += dt; if (slowT > 2) { slowT = 0; if (fpsEma > 1 / 30 && eng.scale > 0.56 && (G.mode === 'playing' || G.mode === 'title')) eng.setScale(eng.scale - 0.12); }
+  const rawDt = dtOv !== undefined ? dtOv : Math.min(0.5, (now - last) / 1000);
+  let dt = Math.min(0.05, rawDt); last = now; G.time += dt;
+  fpsEma += (rawDt - fpsEma) * 0.05;
+  slowT += rawDt; if (slowT > 2) { slowT = 0; if (fpsEma > 1 / 30 && eng.scale > 0.56 && (G.mode === 'playing' || G.mode === 'title')) eng.setScale(eng.scale - 0.12);
+    if (G.mode === 'playing' && fpsEma > 1 / 40 && settings.quality !== 'low') { lowT += 2; if (lowT >= 6) autoQuality(); } else lowT = 0; }
   if (G.mode === 'loading') return;
   const w = G.world; if (!w || (!G.enemies && G.mode !== 'title' && G.mode !== 'help')) { eng.composer.render(); return; }
   const g = eng.grade.uniforms;
