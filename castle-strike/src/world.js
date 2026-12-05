@@ -320,7 +320,7 @@ export class World {
     this.hemi = new THREE.HemisphereLight(th.hemiSky, th.hemiGround, th.hemiI * 1.1);
     this.group.add(this.amb, this.hemi);
     this.ambBase = this.amb.intensity; this.hemiBase = this.hemi.intensity;
-    if (th.weather) this.weather = new Weather(this.group, th.weather);
+    if (th.weather) this.weather = new Weather(this.group, th.weather, th.wcolor);
     this.boltT = th.lightning ? 4 + Math.random() * 6 : -1; this.boltF = 0;
     if (th.open) { const sky = new THREE.Mesh(new THREE.PlaneGeometry(this.W * CELL + 40, this.H * CELL + 40), new THREE.MeshBasicMaterial({ color: th.sky ?? th.fog, fog: false, side: THREE.DoubleSide })); sky.rotation.x = Math.PI / 2; sky.position.set(this.W * CELL / 2, WALL_H + 6, this.H * CELL / 2); this.group.add(sky); }
     this.slots = [];

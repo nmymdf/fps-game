@@ -56,6 +56,16 @@ export function buildDecor(type, theme, rnd) {
       g.scale.setScalar(1.15);
       break;
     }
+    case 'sandbag': {
+      const cols = [0x8a7a58, 0x7a6c4c, 0x948462];
+      const bg = geo('sandbagG2', () => { const gg = new THREE.CapsuleGeometry(0.2, 0.2, 4, 10); gg.rotateZ(Math.PI / 2); gg.scale(1, 0.62, 1.15); return gg; });
+      const rows = [5, 5, 4, 3];
+      rows.forEach((n, row) => { for (let i = 0; i < n; i++) {
+        const bm = std('sandbag' + ((i + row) % 3), () => new THREE.MeshStandardMaterial({ color: cols[(i + row) % 3], roughness: 0.95 }));
+        const b = mesh(bg, bm, (i - (n - 1) / 2) * 0.5, 0.13 + row * 0.24, (rnd() - 0.5) * 0.06); b.rotation.y = (rnd() - 0.5) * 0.25; b.rotation.z = (rnd() - 0.5) * 0.08; g.add(b);
+      } });
+      break;
+    }
     case 'crate': {
       const m = texMat('libWood', 1);
       g.add(mesh(geo('crate', () => new THREE.BoxGeometry(1.15, 1.15, 1.15)), m, 0, 0.575, 0));
@@ -150,8 +160,8 @@ export function buildDecor(type, theme, rnd) {
 }
 
 export function decorHeight(type) {
-  return { barrel: 1.25, crate: 1.2, table: 0.95, plant: 1.3, urn: 1.1 }[type] ?? 0;
+  return { barrel: 1.25, crate: 1.2, table: 0.95, plant: 1.3, urn: 1.1, sandbag: 1.12 }[type] ?? 0;
 }
 export function decorRadius(type) {
-  return { pillar: 0.62, barrel: 0.66, crate: 0.7, table: 0.8, statue: 0.62, plant: 0.45, urn: 0.42, candelabra: 0.4, chandelier: 0 }[type] ?? 0.5;
+  return { pillar: 0.62, barrel: 0.66, crate: 0.7, table: 0.8, statue: 0.62, plant: 0.45, urn: 0.42, sandbag: 1.1, candelabra: 0.4, chandelier: 0 }[type] ?? 0.5;
 }

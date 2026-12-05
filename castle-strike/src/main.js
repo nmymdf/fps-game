@@ -118,7 +118,7 @@ function loadWorld(i) {
     sfx: (n, x, z) => audio.sfx(n, x, z), fx: (x, y, z, k, n) => spawnFx(x, y, z, k, n),
     noise: (x, z, r) => G.enemies && G.enemies.noise(x, z, r),
   });
-  G.eliteWarned = false; G.nadeCharge = 0;
+  G.eliteWarned = false; G.nadeCharge = 0; G.ambushDone = !G.lv.ambush;
   G.nades = new Grenades(G.world.group, {
     P, world: () => G.world, enemies: () => G.enemies, traps: () => G.traps, breakables: () => G.breakables,
     hurtPlayer: (d, x, z) => damagePlayer(d, x, z), sfx: (n, x, z) => audio.sfx(n, x, z), fx: (x, y, z, k, n) => spawnFx(x, y, z, k, n),
@@ -153,7 +153,7 @@ function populate(fresh) {
   G.enemies = new Enemies(scene, w, lv, enemyCtx);
   for (const e of G.enemies.list) { enableShadows(e.group); e.blob.visible = false; }
   spawnHostage(lv); initMode();
-  for (const it of lv.items) addItem(it.type, (it.gx + 0.5) * CELL, (it.gz + 0.5) * CELL, it.sub);
+  for (const it of lv.items) { const o = addItem(it.type, (it.gx + 0.5) * CELL, (it.gz + 0.5) * CELL, it.sub); if (it.bonus && o) o.bonus = true; }
   if (G.mode !== 'title') {
     vm.show(P.cur); vm.next = null; vm.switchT = 1;
   }
@@ -170,8 +170,36 @@ function pathCells(a, b) {
   }
   return 0;
 }
+function updateAmbush() {
+  if (G.ambushDone || !G.lv.ambush || !G.enemies) return;
+  const a = G.lv.ambush, gx = P.x / CELL, gz = P.z / CELL;
+  if (gx < a.x + 1 || gx > a.x + a.w - 1 || gz < a.z + 1 || gz > a.z + a.h - 1) return;
+  G.ambushDone = true;
+  const corners = [[a.x + 0.6, a.z + 0.6], [a.x + a.w - 0.6, a.z + 0.6], [a.x + 0.6, a.z + a.h - 0.6], [a.x + a.w - 0.6, a.z + a.h - 0.6]];
+  for (let i = 0; i < a.n; i++) {
+    const [cx, cz] = corners[i % 4], x = (cx + (Math.random() - 0.5) * 0.6) * CELL, z = (cz + (Math.random() - 0.5) * 0.6) * CELL;
+    if (G.world.collides(x, z, 0.4)) continue;
+    const e = G.enemies.spawn(Math.random() < 0.35 ? 'officer' : 'guard', x, z); e.wave = false; e.summoned = true; enableShadows(e.group); e.blob.visible = false;
+    spawnFx(x, 1, z, 'smoke', 8);
+  }
+  audio.sfx('alarm'); P.hurtFlash = Math.max(P.hurtFlash, 0.35); showBanner('中埋伏了！', '寶庫裡躲著伏兵');
+}
+let bannerT = 0;
+function showBanner(title, sub = '', sec = 3.2) {
+  const el = $('banner'); if (!el) return;
+  el.innerHTML = `<b>${title}</b>${sub ? `<span>${sub}</span>` : ''}`; el.classList.add('on');
+  clearTimeout(bannerT); bannerT = setTimeout(() => el.classList.remove('on'), sec * 1000);
+}
+const BOSS_INTRO = {
+  warden: ['大魔王　典獄長', '地牢的主人，鞭子打得到三公尺外，還養了一群軍犬'],
+  giant: ['大魔王　鐵甲巨人', '正面子彈打不穿，繞到背後打燃料罐'],
+  doctor: ['大魔王　瘋狂博士', '會丟毒氣瓶，還會在煙霧中瞬間移動'],
+  boss: ['最終魔王　城堡統領', '打倒他，就能結束這場戰爭'],
+};
 function initMode() {
   const lv = G.lv, m = lv.cfg.mode; G.alarm = false; G.alarmT = 0; G.timeLeft = null; G.wave = null; setModeHud(''); $('alarmfx').classList.remove('on');
+  if (G.levelIndex === 0) setTimeout(() => { if (G.mode === 'playing') showBanner('城堡突襲', '1944 年，敵軍把秘密武器藏在古堡深處。潛入城堡，打倒統領！', 6); }, 800);
+  else { const bt = G.lv.enemies.find((e) => e.mini && BOSS_INTRO[e.type]) || G.lv.enemies.find((e) => e.type === 'boss'); if (bt) setTimeout(() => { if (G.mode === 'playing') showBanner(...BOSS_INTRO[bt.type], 4.5); }, 2500); }
   if (m === 'sneak') { setModeHud('潛行中', 'green'); setTimeout(() => toast('潛行任務：別被發現！小刀能無聲暗殺沒發現你的敵人'), 1500); }
   else if (m === 'escape') {
     const DR = [[1, 0], [-1, 0], [0, 1], [0, -1]], ex = lv.exit, fx = ex.x + DR[ex.d][0], fz = ex.z + DR[ex.d][1];
@@ -635,9 +663,13 @@ function finishLevel() {
   if (md === 'escape' && G.timeLeft > 0) { const b = Math.floor(G.timeLeft) * 20; bonus += b; notes.push(`剩餘時間 ${Math.floor(G.timeLeft)} 秒 +${b}`); }
   if (md === 'defense') { bonus += 3000; notes.push('守城成功 +3000'); }
   P.score += bonus; P.coins += Math.round(bonus * 0.25);
+  const st = (s.kills >= s.kTotal * 0.9 ? 1 : 0) + (s.tTotal === 0 || s.tr >= s.tTotal * 0.7 ? 1 : 0) + (s.sTotal === 0 || s.sec >= s.sTotal ? 1 : 0);
+  const sb = st * 500; P.score += sb; P.coins += Math.round(sb * 0.25);
+  { const best = load().stars || {}; best[G.levelIndex] = Math.max(best[G.levelIndex] || 0, st); save({ stars: best }); }
   G.mode = 'sum'; audio.stop(0.3); audio.jingle('clear'); if (document.pointerLockElement) document.exitPointerLock();
   $('sum-t').textContent = `第 ${G.levelIndex + 1} 關　${G.lv.cfg.name}　完成`;
   $('sum-rows').innerHTML = `<div class="row"><span>擊倒敵人</span><span>${s.kills} / ${s.kTotal}</span></div><div class="row"><span>找到寶物</span><span>${s.tr} / ${s.tTotal}</span></div><div class="row"><span>發現秘密</span><span>${s.sec} / ${s.sTotal}</span></div><div class="row"><span>花費時間</span><span>${fmtTime(s.time)}</span></div>${notes.map((n) => `<div class="row gold"><span>${n}</span><span></span></div>`).join('')}<div class="row"><span>目前分數</span><span>${P.score}</span></div>`;
+  $('sum-rows').insertAdjacentHTML('afterbegin', `<div class="stars">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></div><div class="stars-l">擊倒 9 成・寶物 7 成・秘密全找　各得一顆星${st ? `（星星獎勵 +${sb}）` : ''}</div>`);
   $('sum-h').textContent = G.levelIndex < LEVELS.length - 1 ? '按 Enter 前往下一關' : '按 Enter 繼續';
   save({ level: Math.min(LEVELS.length - 1, G.levelIndex + 1), score: P.score, coins: P.coins, upg: P.upg });
   showScreen('s-sum');
@@ -901,6 +933,14 @@ function drawMap(cv, mini) {
     c.fillRect(ox + x * cs, oy + z * cs, cs, cs);
     if (!solid && !door) { c.fillStyle = 'rgba(255,255,255,.04)'; c.fillRect(ox + x * cs, oy + z * cs, cs - 1, cs - 1); }
   }
+  // 已看過區域的寶物、鑰匙、道具
+  for (const it of G.items) {
+    if (it.taken || !it.obj) continue; const gx = Math.floor(it.x / CELL), gz = Math.floor(it.z / CELL);
+    if (!w.inb(gx, gz) || !G.mapSeen[gz * W + gx] || gx < x0 || gz < z0 || gx >= x0 + vw || gz >= z0 + vh) continue;
+    c.fillStyle = it.type === 'key_gold' ? '#ffd040' : it.type === 'key_silver' ? '#d8e8ff' : it.type === 'treasure' ? '#ffb020' : null;
+    if (!c.fillStyle || c.fillStyle === '#000000') continue;
+    c.beginPath(); c.arc(ox + (it.x / CELL - x0) * cs, oy + (it.z / CELL - z0) * cs, Math.max(2, cs * (it.type.startsWith('key') ? 0.45 : 0.3)), 0, 6.283); c.fill();
+  }
   // 玩家
   const px = ox + (P.x / CELL - x0) * cs, pz = oy + (P.z / CELL - z0) * cs;
   c.save(); c.translate(px, pz); c.rotate(P.yaw); c.fillStyle = '#ff5a3a'; c.beginPath(); c.moveTo(0, -cs * 0.9); c.lineTo(cs * 0.6, cs * 0.6); c.lineTo(0, cs * 0.25); c.lineTo(-cs * 0.6, cs * 0.6); c.closePath(); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); c.restore();
@@ -984,7 +1024,7 @@ function frame(now, dtOv) {
       if (P.meleeT > 0) { P.meleeT -= dt; if (P.meleeT <= 0) meleeStrike(); }
       if ((mouseDown) && (WEAPONS[P.cur].auto || !P.fireLatch)) { if (fire() && !WEAPONS[P.cur].auto) P.fireLatch = true; }
       if (!mouseDown) P.fireLatch = false;
-      updateItems(dt); updateHostage(dt); updateScope(dt); if (G.traps) G.traps.update(dt); if (G.breakables) G.breakables.update(dt); if (G.nades) G.nades.update(dt); updateNadeHud(dt); updateBuffs(dt); updateMode(dt);
+      updateItems(dt); updateHostage(dt); updateScope(dt); if (G.traps) G.traps.update(dt); if (G.breakables) G.breakables.update(dt); if (G.nades) G.nades.update(dt); updateNadeHud(dt); updateBuffs(dt); updateMode(dt); updateAmbush();
       updatePrompt();
       mapT -= dt; if (mapT <= 0) { mapT = 0.2; markSeen(); if (mapOn) drawMap(ui.mapc, false); }
       musicT -= dt;

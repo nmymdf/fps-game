@@ -17,29 +17,29 @@ export const DEFENSE_WAVES = [
 export const LEVELS = [
   { name: '城門庭園', atmo: { lantern: 0xffc090, fog: 0x3a2228, fogD: 0.02, ambient: 0xffb080, ambI: 0.6, hemiSky: 0xff9a6a, hemiGround: 0x2a1a24, hemiI: 1.0, torch: 0xffb060, beam: 0xffb070, open: true, sky: 0x4a2a38, weather: 'embers' }, size: 38, rooms: 8, minRoom: 5, maxW: 10, maxH: 8, gates: 1, dens: 24, theme: 'courtyard', trap: 0.5, seed: 1101,
     foes: { guard: 80, dog: 20 }, weapon: 'smg' },
-  { name: '迎賓大廳', size: 44, rooms: 10, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 20, theme: 'hall', seed: 2202,
+  { name: '迎賓大廳', atmo: { fog: 0x22160c, fogD: 0.016, ambient: 0xffd0a0, ambI: 0.6, hemiSky: 0xffc890, hemiGround: 0x3a2014, torch: 0xffc070, lantern: 0xfff0d0, weather: 'dust', wcolor: 0xffe0a0 }, size: 44, rooms: 10, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 20, theme: 'hall', seed: 2202,
     foes: { guard: 58, dog: 14, officer: 28 }, weapon: 'shotgun' },
-  { name: '藏書閣', size: 46, rooms: 11, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 18, theme: 'library', seed: 3303,
+  { name: '藏書閣', atmo: { fog: 0x1c1408, fogD: 0.022, ambient: 0xffc070, ambI: 0.5, hemiSky: 0xe0a860, hemiGround: 0x241608, torch: 0xffb040, torchI: 1.15, lantern: 0xffd890, weather: 'dust', wcolor: 0xffc878 }, size: 46, rooms: 11, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 18, theme: 'library', seed: 3303,
     foes: { guard: 42, dog: 18, officer: 40 }, weapon: 'rifle' },
   { name: '夜襲潛行', atmo: { fog: 0x0a1020, fogD: 0.028, ambient: 0x5a78b8, ambI: 0.42, hemiSky: 0x4a64a8, hemiGround: 0x10141e, hemiI: 0.75, torch: 0xff9a50, beam: 0x9ab8ff, open: true, sky: 0x080c18, weather: 'rain', lightning: true, lantern: 0x8aa8ff, lanternI: 4.5, torchI: 0.55 }, size: 46, rooms: 11, minRoom: 5, maxW: 11, maxH: 9, gates: 1, dens: 26, theme: 'courtyard', mode: 'sneak', trap: 0.3, seed: 1717,
     foes: { guard: 62, officer: 26, dog: 12 }, weapon: null },
   { name: '地下酒窖', atmo: { fog: 0x0c1c0a, fogD: 0.045, ambient: 0x6ab060, ambI: 0.55, hemiSky: 0x5aa04a, hemiGround: 0x101a0c, hemiI: 0.9, torch: 0x9aff60, torchI: 0.7, lantern: 0xc8ffb0, lanternI: 6, weather: 'spores' }, size: 48, rooms: 12, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 16, theme: 'cellar', hostage: true, seed: 4404,
     foes: { guard: 34, dog: 16, officer: 28, heavy: 22 }, weapon: null },
-  { name: '禮拜塔', size: 48, rooms: 12, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 15, theme: 'chapel', seed: 5505,
+  { name: '禮拜塔', atmo: { fog: 0x0e0a18, fogD: 0.024, ambient: 0x8878c0, ambI: 0.28, hemiSky: 0x9070d0, hemiI: 0.45, lanternI: 5, hemiGround: 0x20142a, torch: 0xc8a0ff, torchI: 0.45, beam: 0xd090ff, lantern: 0xe8e0ff, weather: 'dust', wcolor: 0xd8c8ff }, size: 48, rooms: 12, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 15, theme: 'chapel', seed: 5505,
     foes: { guard: 26, dog: 14, officer: 30, heavy: 30 }, weapon: null },
-  { name: '限時逃脫', size: 52, rooms: 13, minRoom: 5, maxW: 11, maxH: 9, gates: 1, dens: 40, theme: 'hall', mode: 'escape', trap: 1.0, seed: 2929,
+  { name: '限時逃脫', atmo: { fog: 0x2a0a04, fogD: 0.03, ambient: 0xff6a3a, ambI: 0.6, hemiSky: 0xff5a2a, hemiGround: 0x200804, torch: 0xff5a20, torchI: 1.4, lantern: 0xffa070, weather: 'embers' }, size: 52, rooms: 13, minRoom: 5, maxW: 11, maxH: 9, gates: 1, dens: 40, theme: 'hall', mode: 'escape', trap: 1.0, seed: 2929,
     foes: { guard: 60, dog: 20, officer: 20 }, weapon: null },
-  { name: '城牆哨塔', size: 50, rooms: 12, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 14, theme: 'courtyard', seed: 7707,
+  { name: '城牆哨塔', atmo: { fog: 0xa8b4c8, fogD: 0.03, ambient: 0xc8d8ff, ambI: 0.75, hemiSky: 0xd0e0ff, hemiGround: 0x404858, torch: 0xffb070, torchI: 0.7, lantern: 0xe0eaff, open: true, sky: 0x8a96aa, weather: 'snow' }, size: 50, rooms: 12, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 14, theme: 'courtyard', seed: 7707,
     foes: { guard: 30, dog: 16, officer: 30, heavy: 24 }, weapon: 'sniper' },
-  { name: '軍械地牢', size: 52, rooms: 13, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 13, theme: 'cellar', seed: 8808,
+  { name: '軍械地牢', atmo: { fog: 0x081414, fogD: 0.034, ambient: 0x6aa0a0, ambI: 0.4, hemiSky: 0x5a9090, hemiGround: 0x0c1010, torch: 0xffa040, torchI: 0.8, lantern: 0xc8f0f0, lanternI: 7, weather: 'dust', wcolor: 0x9ac8c8 }, size: 52, rooms: 13, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 13, theme: 'cellar', seed: 8808,
     foes: { guard: 22, dog: 14, officer: 28, heavy: 36 }, weapon: null },
-  { name: '守城之夜', size: 42, rooms: 8, minRoom: 6, maxW: 12, maxH: 10, gates: 0, dens: 20, theme: 'chapel', mode: 'defense', trap: 0.8, seed: 3131,
+  { name: '守城之夜', atmo: { fog: 0x080610, fogD: 0.03, ambient: 0x6a60a0, ambI: 0.22, hemiSky: 0x5a50a0, hemiI: 0.4, hemiGround: 0x120e14, torch: 0xff8a30, torchI: 0.45, lantern: 0xc0c8ff, lanternI: 4, open: true, sky: 0x0a0812, weather: 'rain', lightning: true }, size: 42, rooms: 8, minRoom: 6, maxW: 12, maxH: 10, gates: 0, dens: 20, theme: 'chapel', mode: 'defense', trap: 0.8, seed: 3131,
     foes: { guard: 50, officer: 25, dog: 15, heavy: 10 }, weapon: null },
-  { name: '貴賓長廊', size: 50, rooms: 12, minRoom: 5, maxW: 12, maxH: 9, gates: 2, dens: 13, theme: 'hall', hostage: true, seed: 9909,
+  { name: '貴賓長廊', atmo: { fog: 0x241a08, fogD: 0.014, ambient: 0xffe0a0, ambI: 0.7, hemiSky: 0xffd890, hemiGround: 0x3a2a10, torch: 0xffd070, lantern: 0xfff4d8, weather: 'dust', wcolor: 0xfff0b0 }, size: 50, rooms: 12, minRoom: 5, maxW: 12, maxH: 9, gates: 2, dens: 13, theme: 'hall', hostage: true, seed: 9909,
     foes: { guard: 24, dog: 12, officer: 38, heavy: 26 }, weapon: null },
-  { name: '皇家藏經室', size: 52, rooms: 13, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 12, theme: 'library', seed: 1313,
+  { name: '皇家藏經室', atmo: { fog: 0x061418, fogD: 0.024, ambient: 0x60c0c8, ambI: 0.55, hemiSky: 0x50b0c0, hemiGround: 0x0a1418, torch: 0x60e0ff, torchI: 0.9, lantern: 0xc0f0ff, weather: 'spores', wcolor: 0x80e0ff }, size: 52, rooms: 13, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 12, theme: 'library', seed: 1313,
     foes: { guard: 20, dog: 12, officer: 36, heavy: 32 }, weapon: null },
-  { name: '王座廳', size: 44, rooms: 9, minRoom: 6, maxW: 12, maxH: 10, gates: 1, dens: 14, theme: 'throne', seed: 6606,
+  { name: '王座廳', atmo: { fog: 0x1a0406, fogD: 0.022, ambient: 0xff6060, ambI: 0.5, hemiSky: 0xd04040, hemiGround: 0x140406, torch: 0xff4020, torchI: 1.3, lantern: 0xffb0a0, weather: 'embers' }, size: 44, rooms: 9, minRoom: 6, maxW: 12, maxH: 10, gates: 1, dens: 14, theme: 'throne', seed: 6606,
     foes: { guard: 28, officer: 34, heavy: 38 }, weapon: null, boss: true },
 ];
 
@@ -508,6 +508,23 @@ function gen(index, seed, opts = {}) {
         if (o) { e.role = 'patrol'; e.patrol = [[e.gx, e.gz], [o.cx, o.cz]]; continue; }
       }
       e.role = 'mobile';
+    }
+    // 掩體：留守兵前方放沙包（只擋胸口以下，瞄頭可以打到）
+    for (const e of level.enemies) {
+      if (e.role !== 'hold' || e.mini || r2() > 0.45 || !e.home) continue;
+      const [hx, hz, hw, hh] = e.home, cx = hx + hw / 2, cz = hz + hh / 2;
+      let best = null, bd = 1e9;
+      for (const [dx, dz] of WD) { const x = e.gx + dx, z = e.gz + dz; if (!ok(x, z)) continue; const d = Math.hypot(x + 0.5 - cx, z + 0.5 - cz); if (d < bd) { bd = d; best = [x, z, dx, dz]; } }
+      if (best) { level.decor.push({ type: 'sandbag', gx: best[0], gz: best[1], block: true, rot: best[2] ? Math.PI / 2 : 0 }); take(best[0], best[1]); }
+    }
+    // 伏擊寶庫：一間遠離起點的房間多放寶物，進去會有伏兵
+    if (!cfg.mode && !cfg.boss && index >= 1) {
+      const cand = rooms.filter((o) => o !== sr && o.w * o.h >= 25 && !level.enemies.some((e) => e.mini && e.gx >= o.x && e.gx < o.x + o.w && e.gz >= o.z && e.gz < o.z + o.h));
+      const vr = cand[Math.floor(r2() * cand.length)];
+      if (vr) {
+        let n = 0; for (let t = 0; t < 30 && n < 3; t++) { const c = pickc(vr); if (c) { level.items.push({ type: 'treasure', gx: c[0], gz: c[1], sub: ['chest', 'crown', 'cup'][n % 3], bonus: true }); take(c[0], c[1]); n++; } }
+        level.ambush = { x: vr.x, z: vr.z, w: vr.w, h: vr.h, n: 3 + Math.floor(index / 3) };
+      }
     }
     // 牆邊可打破的雜物
     const BREAK = { courtyard: ['crate', 'barrel', 'plant'], hall: ['urn', 'plant', 'urn'], library: ['crate', 'urn'], cellar: ['barrel', 'crate'], chapel: ['urn', 'urn', 'crate'], throne: ['urn'] }[cfg.theme] || ['crate'];

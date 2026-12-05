@@ -75,6 +75,12 @@ const CSS = `
 @keyframes tin{from{transform:translateX(-30px);opacity:0}}
 #prompt{position:absolute;left:0;right:0;bottom:calc(clamp(96px,15vh,170px) + 4vh);text-align:center;font-size:clamp(26px,4.2vh,46px);font-weight:700;text-shadow:0 2px 8px #000,0 0 18px #000;opacity:0;transition:opacity .15s}
 #prompt.on{opacity:1}
+#banner{position:absolute;left:10%;right:10%;top:24vh;text-align:center;opacity:0;transform:scale(.92);transition:opacity .4s,transform .4s;pointer-events:none}
+#banner.on{opacity:1;transform:scale(1)}
+#banner b{display:block;font-size:clamp(40px,7.5vh,90px);font-weight:900;color:#ffcf5a;letter-spacing:.12em;text-shadow:0 3px 8px #000,0 0 30px rgba(255,120,40,.6)}
+#banner span{display:inline-block;margin-top:1.2vh;font-size:clamp(22px,3.6vh,42px);color:#fff;background:rgba(0,0,0,.6);padding:.4vh 1.6vw;border-radius:6px}
+.stars{font-size:clamp(48px,8vh,96px);color:#ffd040;text-align:center;letter-spacing:.2em;text-shadow:0 0 18px rgba(255,200,60,.6);line-height:1.1}.stars i{font-style:normal;color:rgba(255,255,255,.18)}
+.stars-l{text-align:center;font-size:clamp(18px,2.6vh,30px);color:#c8b890;margin-bottom:1.2vh}
 #nades{position:absolute;right:2vw;bottom:calc(clamp(96px,15vh,170px) + 9.5vh);font-size:clamp(22px,3.4vh,40px);font-weight:800;color:#ffe8a0;background:rgba(10,8,6,.7);padding:.3vh 1vw;border:2px solid rgba(214,170,70,.6);border-radius:8px;position:absolute;overflow:hidden;white-space:nowrap}
 #nades .ng{color:#7a9a4a}#nades.zero{opacity:.45}
 #nades i{position:absolute;left:0;bottom:0;height:.6vh;background:#ffb030}
@@ -170,6 +176,7 @@ export function mountUI() {
   <div id="wlist"></div>
   <div id="prompt"></div>
   <div id="buffs"></div>
+  <div id="banner"></div>
   <div id="nades"></div>
   <div id="scope"><div class="sc-ring"></div><div class="sc-h"></div><div class="sc-v"></div><div class="sc-tip">右鍵 收鏡</div></div>
   <div id="modehud"></div>

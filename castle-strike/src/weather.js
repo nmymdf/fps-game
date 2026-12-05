@@ -5,12 +5,13 @@ import { sprites } from './textures.js';
 const BOX = 26, HY = 9;
 
 export class Weather {
-  constructor(group, kind) {
+  constructor(group, kind, color) {
     this.kind = kind; this.group = group; this.t = 0;
     if (kind === 'rain') this.makeRain();
     else if (kind === 'snow') this.makePoints(1400, 0.09, 0xf2f6ff, 0.85, false);
     else if (kind === 'embers') this.makePoints(260, 0.12, 0xff8a30, 0.9, true);
-    else if (kind === 'spores') this.makePoints(420, 0.07, 0x9adf6a, 0.55, true);
+    else if (kind === 'spores') this.makePoints(420, 0.07, color ?? 0x9adf6a, 0.55, true);
+    else if (kind === 'dust') this.makePoints(360, 0.05, color ?? 0xffd8a0, 0.45, true);
   }
   makeRain() {
     const N = 1600, pos = new Float32Array(N * 6);
