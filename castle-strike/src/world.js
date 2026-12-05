@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CELL, WALL_H, THEMES } from './const.js';
+import { Weather } from './weather.js';
 import { DIRS, mulberry32 } from './levelgen.js';
 import { matFor, bannerTex, paintingTex, sprites } from './textures.js';
 import { buildDecor, decorRadius, decorHeight, makeFlame, flames, metal, plain } from './decor.js';
@@ -40,7 +41,7 @@ class Bucket {
 export class World {
   constructor(level, scene, quality = 'high') {
     this.level = level; this.scene = scene; this.quality = quality;
-    this.theme = THEMES[level.cfg.theme];
+    this.theme = { ...THEMES[level.cfg.theme], ...(level.cfg.atmo || {}) };
     this.W = level.W; this.H = level.H;
     this.cells = new Uint8Array(level.cells); // 可變：隱藏門移動後會改
     this.group = new THREE.Group(); scene.add(this.group);
@@ -146,7 +147,7 @@ export class World {
     }
     for (const [n, b] of buckets) this.group.add(b.build(this.matFor(n)));
     for (const [n, b] of floorB) this.group.add(b.build(this.matFor(n)));
-    this.group.add(ceilB.build(this.matFor(this.theme.ceil)));
+    if (!this.theme.open) this.group.add(ceilB.build(this.matFor(this.theme.ceil)));
   }
 
   // ---------- 門 ----------
@@ -318,6 +319,10 @@ export class World {
     this.amb = new THREE.AmbientLight(th.ambient, th.ambI * 1.5);
     this.hemi = new THREE.HemisphereLight(th.hemiSky, th.hemiGround, th.hemiI * 1.1);
     this.group.add(this.amb, this.hemi);
+    this.ambBase = this.amb.intensity; this.hemiBase = this.hemi.intensity;
+    if (th.weather) this.weather = new Weather(this.group, th.weather);
+    this.boltT = th.lightning ? 4 + Math.random() * 6 : -1; this.boltF = 0;
+    if (th.open) { const sky = new THREE.Mesh(new THREE.PlaneGeometry(this.W * CELL + 40, this.H * CELL + 40), new THREE.MeshBasicMaterial({ color: th.sky ?? th.fog, fog: false, side: THREE.DoubleSide })); sky.rotation.x = Math.PI / 2; sky.position.set(this.W * CELL / 2, WALL_H + 6, this.H * CELL / 2); this.group.add(sky); }
     this.slots = [];
     const K = this.quality === 'high' ? 8 : 5;
     const SHN = { high: 3, mid: 1, low: 0 }[this.quality] ?? 0;
@@ -327,7 +332,7 @@ export class World {
       this.group.add(l);
       this.slots.push({ light: l, torch: -1, i: 0, target: 0 });
     }
-    this.lantern = new THREE.PointLight(0xffe2b8, 9, 15, 1.6);
+    this.lantern = new THREE.PointLight(th.lantern ?? 0xffe2b8, th.lanternI ?? 9, 15, 1.6);
     if (this.quality !== 'low') { this.lantern.castShadow = true; this.lantern.shadow.mapSize.set(1024, 1024); this.lantern.shadow.camera.near = 0.2; this.lantern.shadow.camera.far = 18; this.lantern.shadow.bias = -0.0008; this.lantern.shadow.normalBias = 0.04; this.lantern.shadow.radius = 3; }
     this.group.add(this.lantern);
     this.lightTimer = 0;
@@ -384,7 +389,7 @@ export class World {
       s.i += (s.target - s.i) * Math.min(1, dt * 7);
       const ph = s.torch >= 0 ? this.torchData[s.torch].ph : 0;
       const fl = 0.88 + 0.12 * Math.sin(this.time * 9 + ph) * Math.sin(this.time * 5.3 + ph * 1.7) + 0.05 * Math.sin(this.time * 23 + ph);
-      s.light.intensity = 40 * s.i * fl;
+      s.light.intensity = 40 * (this.theme.torchI ?? 1) * s.i * fl;
     }
   }
   buildDust() {
@@ -401,6 +406,16 @@ export class World {
   update(dt, cam) {
     this.time += dt;
     this.updateLights(dt, cam);
+    if (this.weather) this.weather.update(dt, cam);
+    if (this.boltT >= 0) {
+      this.boltT -= dt;
+      if (this.boltT <= 0) { this.boltT = 7 + Math.random() * 9; this.boltF = 0.55; this.onThunder && setTimeout(() => this.onThunder(), 250 + Math.random() * 700); }
+      if (this.boltF > 0) {
+        this.boltF -= dt; const k = this.boltF > 0.4 ? 1 : this.boltF > 0.3 ? 0.15 : this.boltF > 0.18 ? 0.8 : Math.max(0, this.boltF / 0.18) * 0.4;
+        this.amb.intensity = this.ambBase * (1 + k * 4); this.hemi.intensity = this.hemiBase * (1 + k * 3);
+        this.amb.color.setHex(k > 0.3 ? 0xd8e4ff : this.theme.ambient);
+      } else if (this.amb.intensity !== this.ambBase) { this.amb.intensity = this.ambBase; this.hemi.intensity = this.hemiBase; this.amb.color.setHex(this.theme.ambient); }
+    }
     this.updatePush(dt);
     for (const f of flames) {
       const b = f.userData.base, t = this.time * 11 + f.userData.ph;

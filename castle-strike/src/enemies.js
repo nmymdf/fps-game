@@ -651,6 +651,14 @@ export class Enemies {
           if (!p.alive) { e.state = 'idle'; break; }
           e.cool -= dt;
           const inRange = los && dist < T.range;
+          if (los) { e.seenX = p.x; e.seenZ = p.z; e.seenT = 0; } else e.seenT = (e.seenT ?? 99) + dt;
+          if (e.type === 'officer' && !los && (e.nades ?? 2) > 0) {
+            e.nadeCD = (e.nadeCD ?? 2) - dt;
+            if (e.nadeCD <= 0 && e.seenT > 0.8 && e.seenT < 5 && Math.hypot(e.seenX - e.x, e.seenZ - e.z) < 14 && Math.hypot(e.seenX - e.x, e.seenZ - e.z) > 4 && this.world.los(e.x, e.z, e.seenX, e.seenZ)) {
+              e.nadeCD = 9 + Math.random() * 5; e.nades = (e.nades ?? 2) - 1; e.sinceShot = 0;
+              this.ctx.throwNade && this.ctx.throwNade(e, e.seenX, e.seenZ);
+            }
+          }
           if (e.type === 'doctor') {
             e.gasT = (e.gasT ?? 3) - dt; e.tpT = (e.tpT ?? 7) - dt;
             if (e.gasT <= 0 && los && dist < 18) { e.gasT = 4.5 + Math.random() * 2.5; e.sinceShot = 0; this.ctx.gas && this.ctx.gas(p.x, p.z); }

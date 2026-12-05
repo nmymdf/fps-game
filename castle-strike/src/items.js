@@ -37,6 +37,13 @@ export function buildItem(type, sub) {
       for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 8), gold()); b.position.set(-0.15 + i * 0.1, 0.22, 0); g.add(b); const t = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.07, 8), metal(0xb06a30, 0.4)); t.position.set(-0.15 + i * 0.1, 0.34, 0); g.add(t); }
       glow = 0xffe070; scale = 1.5; break;
     }
+    case 'grenade': {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), new THREE.MeshStandardMaterial({ color: 0x3a4a2a, roughness: 0.6, metalness: 0.4 })); b.scale.y = 1.25; g.add(b);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 8), metal(0x9a9aa0, 0.3)); c.position.y = 0.22; g.add(c);
+      const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.05), metal(0x9a9aa0, 0.3)); l.position.set(0.1, 0.12, 0); l.rotation.z = -0.3; g.add(l);
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 14), gold()); r.position.set(-0.07, 0.28, 0); g.add(r);
+      glow = 0x9adf6a; scale = 1.5; y = 0.9; break;
+    }
     case 'rounds': case 'snipe': {
       const sn = type === 'snipe';
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.28), plain(sn ? 0x2a2a30 : 0x5a3a22, 0.7)); g.add(box);
@@ -147,5 +154,5 @@ export function buildItem(type, sub) {
 
 export const ITEM_NAME = {
   food: '食物', medkit: '急救包', ammo: '子彈', shells: '散彈', armor: '護甲', key_gold: '金鑰匙', key_silver: '銀鑰匙',
-  weapon_smg: '衝鋒槍', potion_speed: '加速藥水', clock: '時鐘', shield: '無敵護盾', power: '雙倍傷害', weapon_shotgun: '散彈槍', weapon_rifle: '步槍', weapon_sniper: '狙擊槍', rounds: '步槍子彈', snipe: '狙擊子彈',
+  weapon_smg: '衝鋒槍', potion_speed: '加速藥水', grenade: '手榴彈', clock: '時鐘', shield: '無敵護盾', power: '雙倍傷害', weapon_shotgun: '散彈槍', weapon_rifle: '步槍', weapon_sniper: '狙擊槍', rounds: '步槍子彈', snipe: '狙擊子彈',
 };

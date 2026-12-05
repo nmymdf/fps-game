@@ -75,6 +75,9 @@ const CSS = `
 @keyframes tin{from{transform:translateX(-30px);opacity:0}}
 #prompt{position:absolute;left:0;right:0;bottom:calc(clamp(96px,15vh,170px) + 4vh);text-align:center;font-size:clamp(26px,4.2vh,46px);font-weight:700;text-shadow:0 2px 8px #000,0 0 18px #000;opacity:0;transition:opacity .15s}
 #prompt.on{opacity:1}
+#nades{position:absolute;right:2vw;bottom:calc(clamp(96px,15vh,170px) + 9.5vh);font-size:clamp(22px,3.4vh,40px);font-weight:800;color:#ffe8a0;background:rgba(10,8,6,.7);padding:.3vh 1vw;border:2px solid rgba(214,170,70,.6);border-radius:8px;position:absolute;overflow:hidden;white-space:nowrap}
+#nades .ng{color:#7a9a4a}#nades.zero{opacity:.45}
+#nades i{position:absolute;left:0;bottom:0;height:.6vh;background:#ffb030}
 #scope{position:absolute;inset:0;display:none;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 36vh,#000 36.3vh)}
 #scope.on{display:block}
 #scope .sc-ring{position:absolute;left:50%;top:50%;width:72.6vh;height:72.6vh;margin:-36.3vh;border-radius:50%;box-shadow:inset 0 0 6vh 1vh rgba(0,0,0,.85),0 0 0 .6vh #111}
@@ -167,6 +170,7 @@ export function mountUI() {
   <div id="wlist"></div>
   <div id="prompt"></div>
   <div id="buffs"></div>
+  <div id="nades"></div>
   <div id="scope"><div class="sc-ring"></div><div class="sc-h"></div><div class="sc-v"></div><div class="sc-tip">右鍵 收鏡</div></div>
   <div id="modehud"></div>
   <div id="alarmfx"></div>

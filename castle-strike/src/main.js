@@ -13,6 +13,7 @@ import { sprites, getSet, setTexSize } from './textures.js';
 import { loadPhotos, spriteTex } from './photo.js';
 import { Traps } from './traps.js';
 import { Breakables } from './breakables.js';
+import { Grenades } from './grenades.js';
 
 // ======================= 基本設定 =======================
 const SAVE = 'castleStrike.v1';
@@ -97,7 +98,7 @@ function disposeWorld() {
     scene.remove(G.world.group);
     G.world.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
   }
-  flames.length = 0; G.world = null; G.enemies = null; G.traps = null; G.breakables = null;
+  flames.length = 0; G.world = null; G.enemies = null; G.traps = null; G.breakables = null; G.nades = null;
 }
 function enableShadows(root) {
   root.traverse((o) => { if (o.isMesh && o.material && !o.material.isMeshBasicMaterial && !o.userData.isOutline) { o.castShadow = true; o.receiveShadow = true; } });
@@ -106,7 +107,7 @@ function loadWorld(i) {
   disposeWorld();
   G.levelIndex = i;
   G.lv = generateLevel(i, diffK());
-  G.world = new World(G.lv, scene, settings.quality);
+  G.world = new World(G.lv, scene, settings.quality); G.world.onThunder = () => audio.sfx('thunder');
   enableShadows(G.world.group);
   G.world.onDoor = (a, x, z, kind) => audio.sfx(a === 'open' ? 'door_open' : 'door_close', x, z);
   G.world.onPush = (x, z) => { audio.sfx('push', x, z); if (G.mode === 'playing') { G.secrets++; toast('發現秘密！', 'good'); setTimeout(() => audio.sfx('secret'), 700); } };
@@ -117,7 +118,12 @@ function loadWorld(i) {
     sfx: (n, x, z) => audio.sfx(n, x, z), fx: (x, y, z, k, n) => spawnFx(x, y, z, k, n),
     noise: (x, z, r) => G.enemies && G.enemies.noise(x, z, r),
   });
-  G.eliteWarned = false;
+  G.eliteWarned = false; G.nadeCharge = 0;
+  G.nades = new Grenades(G.world.group, {
+    P, world: () => G.world, enemies: () => G.enemies, traps: () => G.traps, breakables: () => G.breakables,
+    hurtPlayer: (d, x, z) => damagePlayer(d, x, z), sfx: (n, x, z) => audio.sfx(n, x, z), fx: (x, y, z, k, n) => spawnFx(x, y, z, k, n),
+    noise: (x, z, r) => G.enemies && G.enemies.noise(x, z, r), shake: (v) => { P.shake = Math.min(2, P.shake + v); },
+  });
   G.breakables = new Breakables(G.lv, G.world, {
     P, sfx: (n, x, z) => audio.sfx(n, x, z), fx: (x, y, z, k, n) => spawnFx(x, y, z, k, n),
     drop: (t, x, z, sub) => { const it = addItem(t, x, z, sub, true); it.bonus = true; return it; },
@@ -321,6 +327,7 @@ const enemyCtx = {
   gas: (x, z) => G.breakables && G.breakables.makeGas(x, z),
   fx: (x, y, z, k, n) => spawnFx(x, y, z, k, n),
   onWeak: () => { const t = performance.now(); if (t - (G.weakT || 0) > 4000) { G.weakT = t; toast('打中燃料罐弱點！傷害加倍', 'good'); } },
+  throwNade: (e, tx, tz) => { if (!G.nades) return; const t = 1.1, x = e.x, z = e.z; G.nades.throw(x, 1.5, z, (tx - x) / t, (0.14 - 1.5 + 7 * t * t) / t, (tz - z) / t, true); toast('手榴彈！快閃開', 'bad'); },
   onShout: (e, n) => { if (G.lv && G.lv.cfg.mode === 'sneak') return; const t = performance.now(); if (t - (G.shoutToastT || 0) > 12000) { G.shoutToastT = t; toast(`敵人呼叫支援！附近 ${n} 名敵人趕來`, 'bad'); } },
   diffMul: () => ({ easy: { hp: 0.8, acc: 0.85, cd: 1.2 }, normal: { hp: 1, acc: 1, cd: 1 }, hard: { hp: 1.3, acc: 1.1, cd: 0.85 } })[settings.diff] || { hp: 1, acc: 1, cd: 1 },
   onKill: (e) => {
@@ -328,6 +335,7 @@ const enemyCtx = {
     P.mood = 'grin'; P.moodT = 0.9;
     spawnFx(e.x, 1.0, e.z, 'blood', 8);
     const dropAt = (t, amt, dx = 0, dz = 0) => { const it = addItem(t, e.x + dx, e.z + dz, null, true); if (amt) it.amt = amt; };
+    if (e.type === 'officer' && Math.random() < 0.12) dropAt('grenade', 0, 0.3, -0.5);
     if (e.type === 'guard') { if (Math.random() < 0.75) dropAt('ammo', 8); }
     else if (e.type === 'officer') { dropAt('ammo', 10); if (Math.random() < 0.3) dropAt('rounds', 3, -0.4, 0.3); if (Math.random() < 0.15) dropAt('armor', 0, 0.5, 0.3); }
     else if (e.type === 'heavy') { dropAt('shells', 5); if (Math.random() < 0.25) dropAt('medkit', 0, 0.5, 0.3); }
@@ -385,6 +393,22 @@ function hitscan(dx, dy, dz, maxT = 70) {
   const hit = G.enemies.raycast(ox, oy, oz, dx, dy, dz, wallT);
   const t = hit ? hit.t : wallT;
   return { hit, t, px: ox + dx * t, py: oy + dy * t, pz: oz + dz * t, wall: !hit };
+}
+function throwNade() {
+  const pw = Math.min(1, Math.max(0.15, G.nadeCharge)); G.nadeCharge = 0;
+  if (!P.alive || G.mode !== 'playing' || !G.nades || (P.nades || 0) <= 0) return;
+  P.nades--;
+  const sp = 7 + 11 * pw, fx = Math.sin(P.yaw) * Math.cos(P.pitch), fz = -Math.cos(P.yaw) * Math.cos(P.pitch), fy = Math.sin(P.pitch);
+  G.nades.throw(P.x + fx * 0.5, EYE - 0.25, P.z + fz * 0.5, fx * sp, fy * sp + 3.5, fz * sp);
+}
+let nadeShown = -1;
+function updateNadeHud(dt) {
+  if (G.nadeCharge) G.nadeCharge = Math.min(1, G.nadeCharge + dt);
+  const el = $('nades'); if (!el) return;
+  const n = P.nades || 0, key = n * 100 + Math.round((G.nadeCharge || 0) * 10);
+  if (key === nadeShown) return; nadeShown = key;
+  el.innerHTML = `<span class="ng">●</span> 手榴彈 ×${n}` + (G.nadeCharge ? `<i style="width:${Math.round(G.nadeCharge * 100)}%"></i>` : '');
+  el.classList.toggle('zero', n === 0);
 }
 const DIFFK = { easy: { drop: 1.3, price: 0.8, cnt: 0.8, elite: 0.5 }, normal: { drop: 1, price: 1, cnt: 1, elite: 1 }, hard: { drop: 0.75, price: 1.3, cnt: 1.3, elite: 1.6 } };
 function diffK() { return DIFFK[settings.diff] || DIFFK.normal; }
@@ -508,6 +532,7 @@ function meleeStrike() {
 function collect(it) {
   switch (it.type) {
     case 'food': if (P.hp >= 100) return false; P.hp = Math.min(100, P.hp + 10); audio.sfx('health'); toast('補充體力 +10', 'good'); break;
+    case 'grenade': if ((P.nades || 0) >= 4) return false; P.nades = (P.nades || 0) + 1; audio.sfx('pickup'); toast('手榴彈 +1'); break;
     case 'medkit': if (P.hp >= 100) return false; P.hp = Math.min(100, P.hp + 25); audio.sfx('health'); toast('急救包 +25', 'good'); break;
     case 'clock': if (G.timeLeft == null) return false; G.timeLeft += 20; audio.sfx('buff'); toast('時間 +20 秒', 'good'); break;
     case 'potion_speed': P.buff.speed = 12; audio.sfx('buff'); toast('加速藥水！跑更快 12 秒', 'good'); break;
@@ -691,7 +716,7 @@ function populateTitle() {
 
 function newGame(levelIdx, score) {
   const sv = load(); if (levelIdx > 0 && sv.level === levelIdx) { P.coins = sv.coins || 0; P.upg = { dmg: 0, run: 0, ...(sv.upg || {}) }; } else { P.coins = 0; P.upg = { dmg: 0, run: 0 }; }
-  audio.init(); applyLoadout(loadoutFor(levelIdx)); P.score = score; P.lives = 3; startLevel(levelIdx, true);
+  audio.init(); applyLoadout(loadoutFor(levelIdx)); P.score = score; P.lives = 3; P.nades = 2; startLevel(levelIdx, true);
 }
 function startLevel(i, fresh) {
   $('fade').style.opacity = 1;
@@ -700,7 +725,7 @@ function startLevel(i, fresh) {
     await prefetch(LEVELS[i].theme, `第 ${i + 1} 關　${LEVELS[i].name}`);
     loadWorld(i);
     $('load-b').style.width = '100%'; await raf2();
-    G.snapshot = { weapons: { ...P.weapons }, mag: { ...P.mag }, ammo: { ...P.ammo }, hp: Math.max(P.hp, 60), armor: P.armor, cur: P.cur };
+    G.snapshot = { weapons: { ...P.weapons }, mag: { ...P.mag }, ammo: { ...P.ammo }, hp: Math.max(P.hp, 60), armor: P.armor, cur: P.cur, nades: P.nades || 0 };
     P.hp = Math.max(P.hp, 60); P.ammo.bullets = Math.max(P.ammo.bullets, 40);
     G.snapshot.ammo = { ...P.ammo }; G.snapshot.hp = P.hp;
     G.mode = 'playing';
@@ -716,7 +741,7 @@ function startLevel(i, fresh) {
   }, 650);
 }
 function retryLevel() {
-  const s = G.snapshot; applyLoadout(s); startLevel(G.levelIndex, false);
+  const s = G.snapshot; applyLoadout(s); P.nades = s.nades ?? P.nades; startLevel(G.levelIndex, false);
 }
 // ======================= 商店 =======================
 const PR = (n) => Math.round(n * diffK().price / 50) * 50;
@@ -725,6 +750,7 @@ const SHOP = [
   { id: 'shells', nm: '補充散彈', ds: '+12 發', price: () => PR(900), why: () => !P.weapons.shotgun && '還沒有散彈槍', max: () => !P.weapons.shotgun || P.ammo.shells >= AMMO_CAP.shells, buy: () => { P.ammo.shells = Math.min(AMMO_CAP.shells, P.ammo.shells + 12); } },
   { id: 'rounds', nm: '步槍子彈', ds: '+10 發', price: () => PR(1200), why: () => !P.weapons.rifle && '還沒有步槍', max: () => !P.weapons.rifle || P.ammo.rounds >= AMMO_CAP.rounds, buy: () => { P.ammo.rounds = Math.min(AMMO_CAP.rounds, P.ammo.rounds + 10); } },
   { id: 'snipe', nm: '狙擊子彈', ds: '+5 發', price: () => PR(1800), why: () => !P.weapons.sniper && '還沒有狙擊槍', max: () => !P.weapons.sniper || P.ammo.snipe >= AMMO_CAP.snipe, buy: () => { P.ammo.snipe = Math.min(AMMO_CAP.snipe, P.ammo.snipe + 5); } },
+  { id: 'nade', nm: '手榴彈 +2', ds: '最多帶 4 顆（按 G 丟）', price: () => PR(1500), max: () => (P.nades || 0) >= 4, buy: () => { P.nades = Math.min(4, (P.nades || 0) + 2); } },
   { id: 'armor', nm: '護甲 +50', ds: '最多 100', price: () => PR(1500), max: () => P.armor >= 100, buy: () => { P.armor = Math.min(100, P.armor + 50); } },
   { id: 'heal', nm: '體力 +50', ds: '最多 100', price: () => PR(1200), max: () => P.hp >= 100, buy: () => { P.hp = Math.min(100, P.hp + 50); } },
   { id: 'dmg', nm: () => `武器強化 Lv ${P.upg.dmg}/3`, ds: '所有武器傷害 +15%', price: () => PR([5000, 9000, 14000][P.upg.dmg] || 0), max: () => P.upg.dmg >= 3, buy: () => { P.upg.dmg++; } },
@@ -827,12 +853,13 @@ window.addEventListener('keydown', (e) => {
   if (c === 'Escape') { pauseGame(); return; }
   if (c === 'KeyE' || c === 'Space') interact();
   if (c === 'KeyR') startReload();
+  if (c === 'KeyG' && !e.repeat && P.alive && (P.nades || 0) > 0 && !G.nadeCharge) G.nadeCharge = 0.001;
   if (c === 'KeyM' || c === 'Tab') toggleMap();
   if (c === 'KeyF') mouseDown = true;
   if (c.startsWith('Digit')) { const n = Number(c.slice(5)); const id = WEAPON_ORDER[n - 1]; if (id) switchWeapon(id); }
   if (c === 'KeyQ') cycleWeapon(-1);
 });
-window.addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'KeyF') mouseDown = false; });
+window.addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'KeyG' && G.nadeCharge) throwNade(); if (e.code === 'KeyF') mouseDown = false; });
 window.addEventListener('blur', () => { keys.clear(); mouseDown = false; if (G.mode === 'playing') pauseGame(); });
 canvas.addEventListener('mousedown', (e) => { audio.init(); if (G.mode === 'playing') { if (!G.locked) { requestLock(); return; } if (e.button === 0) mouseDown = true; if (e.button === 2 && P.cur === 'sniper' && P.reload <= 0) setScope(!P.scoped); } });
 window.addEventListener('mouseup', (e) => { if (e.button === 0) mouseDown = false; });
@@ -957,7 +984,7 @@ function frame(now, dtOv) {
       if (P.meleeT > 0) { P.meleeT -= dt; if (P.meleeT <= 0) meleeStrike(); }
       if ((mouseDown) && (WEAPONS[P.cur].auto || !P.fireLatch)) { if (fire() && !WEAPONS[P.cur].auto) P.fireLatch = true; }
       if (!mouseDown) P.fireLatch = false;
-      updateItems(dt); updateHostage(dt); updateScope(dt); if (G.traps) G.traps.update(dt); if (G.breakables) G.breakables.update(dt); updateBuffs(dt); updateMode(dt);
+      updateItems(dt); updateHostage(dt); updateScope(dt); if (G.traps) G.traps.update(dt); if (G.breakables) G.breakables.update(dt); if (G.nades) G.nades.update(dt); updateNadeHud(dt); updateBuffs(dt); updateMode(dt);
       updatePrompt();
       mapT -= dt; if (mapT <= 0) { mapT = 0.2; markSeen(); if (mapOn) drawMap(ui.mapc, false); }
       musicT -= dt;
@@ -1002,4 +1029,4 @@ requestAnimationFrame(frame);
 (async () => { showScreen('s-load'); await loadPhotos(); await prefetch('courtyard', '載入中…'); toTitle(); })();
 
 // 測試／除錯接口
-window.__g = { openShop, freeHostage, step: (dt) => frame(performance.now(), dt), G, P, keys, camera, eng, vm, fire, interact, startLevel, newGame, toTitle, pauseGame, switchWeapon, finishLevel, victory, damagePlayer, audio, WEAPONS, TYPES, settings, drawMap };
+window.__g = { throwNade, openShop, freeHostage, step: (dt) => frame(performance.now(), dt), G, P, keys, camera, eng, vm, fire, interact, startLevel, newGame, toTitle, pauseGame, switchWeapon, finishLevel, victory, damagePlayer, audio, WEAPONS, TYPES, settings, drawMap };

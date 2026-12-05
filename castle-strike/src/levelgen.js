@@ -15,15 +15,15 @@ export const DEFENSE_WAVES = [
 ];
 
 export const LEVELS = [
-  { name: '城門庭園', size: 38, rooms: 8, minRoom: 5, maxW: 10, maxH: 8, gates: 1, dens: 24, theme: 'courtyard', trap: 0.5, seed: 1101,
+  { name: '城門庭園', atmo: { lantern: 0xffc090, fog: 0x3a2228, fogD: 0.02, ambient: 0xffb080, ambI: 0.6, hemiSky: 0xff9a6a, hemiGround: 0x2a1a24, hemiI: 1.0, torch: 0xffb060, beam: 0xffb070, open: true, sky: 0x4a2a38, weather: 'embers' }, size: 38, rooms: 8, minRoom: 5, maxW: 10, maxH: 8, gates: 1, dens: 24, theme: 'courtyard', trap: 0.5, seed: 1101,
     foes: { guard: 80, dog: 20 }, weapon: 'smg' },
   { name: '迎賓大廳', size: 44, rooms: 10, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 20, theme: 'hall', seed: 2202,
     foes: { guard: 58, dog: 14, officer: 28 }, weapon: 'shotgun' },
   { name: '藏書閣', size: 46, rooms: 11, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 18, theme: 'library', seed: 3303,
     foes: { guard: 42, dog: 18, officer: 40 }, weapon: 'rifle' },
-  { name: '夜襲潛行', size: 46, rooms: 11, minRoom: 5, maxW: 11, maxH: 9, gates: 1, dens: 26, theme: 'courtyard', mode: 'sneak', trap: 0.3, seed: 1717,
+  { name: '夜襲潛行', atmo: { fog: 0x0a1020, fogD: 0.028, ambient: 0x5a78b8, ambI: 0.42, hemiSky: 0x4a64a8, hemiGround: 0x10141e, hemiI: 0.75, torch: 0xff9a50, beam: 0x9ab8ff, open: true, sky: 0x080c18, weather: 'rain', lightning: true, lantern: 0x8aa8ff, lanternI: 4.5, torchI: 0.55 }, size: 46, rooms: 11, minRoom: 5, maxW: 11, maxH: 9, gates: 1, dens: 26, theme: 'courtyard', mode: 'sneak', trap: 0.3, seed: 1717,
     foes: { guard: 62, officer: 26, dog: 12 }, weapon: null },
-  { name: '地下酒窖', size: 48, rooms: 12, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 16, theme: 'cellar', hostage: true, seed: 4404,
+  { name: '地下酒窖', atmo: { fog: 0x0c1c0a, fogD: 0.045, ambient: 0x6ab060, ambI: 0.55, hemiSky: 0x5aa04a, hemiGround: 0x101a0c, hemiI: 0.9, torch: 0x9aff60, torchI: 0.7, lantern: 0xc8ffb0, lanternI: 6, weather: 'spores' }, size: 48, rooms: 12, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 16, theme: 'cellar', hostage: true, seed: 4404,
     foes: { guard: 34, dog: 16, officer: 28, heavy: 22 }, weapon: null },
   { name: '禮拜塔', size: 48, rooms: 12, minRoom: 5, maxW: 11, maxH: 9, gates: 2, dens: 15, theme: 'chapel', seed: 5505,
     foes: { guard: 26, dog: 14, officer: 30, heavy: 30 }, weapon: null },
@@ -564,6 +564,7 @@ function gen(index, seed, opts = {}) {
       }
       if (cfg.mode === 'escape' && r2() < 0.6) { const c = pickc(r); if (c) { level.items.push({ type: 'clock', gx: c[0], gz: c[1] }); take(c[0], c[1]); } }
       if (r2() < 0.3) { const c = pickc(r); if (c) { level.items.push({ type: 'ammo', gx: c[0], gz: c[1] }); take(c[0], c[1]); } }
+      if (index >= 1 && r2() < 0.12) { const c = pickc(r); if (c) { level.items.push({ type: 'grenade', gx: c[0], gz: c[1] }); take(c[0], c[1]); } }
       if (index >= 2 && r2() < 0.16) { const c = pickc(r); if (c) { level.items.push({ type: 'rounds', gx: c[0], gz: c[1] }); take(c[0], c[1]); } }
       if (index >= 7 && r2() < 0.1) { const c = pickc(r); if (c) { level.items.push({ type: 'snipe', gx: c[0], gz: c[1] }); take(c[0], c[1]); } }
       if (r2() < 0.3) {

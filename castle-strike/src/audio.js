@@ -355,6 +355,9 @@ export class AudioEngine {
       case 'pot_break': { const g = sy.noise(t, 0.35, 0.5 * v, { type: 'highpass', f0: 2200 }); sy.out(g, 0.2); [0, 0.03, 0.07, 0.12, 0.18].forEach((d, i) => sy.fm(t + d, mtof(88 + i * 3 - (i % 2) * 7), 0.15, 0.13 * v, { ratio: 3.1, index: 2.5, decay: 0.1, wet: 0.3 })); break; }
       case 'gas': { const g = sy.noise(t, 1.6, 0.35 * v, { type: 'bandpass', f0: 2500, f1: 1200, q: 0.8 }); sy.out(g, 0.2); break; }
       case 'whip': { const g = sy.noise(t, 0.12, 0.6 * v, { type: 'highpass', f0: 3000 }); sy.out(g, 0.05); sy.tone(t, 1800, 0.05, 0.2 * v, 'square', { wet: 0 }); break; }
+      case 'thunder': { const g = sy.noise(t, 2.6, 0.9 * v, { type: 'lowpass', f0: 900, f1: 60, q: 0.4 }); sy.out(g, 0.6); sy.tom(t + 0.05, 45, 0.6 * v); break; }
+      case 'throw': { const g = sy.noise(t, 0.18, 0.25 * v, { type: 'bandpass', f0: 600, f1: 1800, q: 1 }); sy.out(g, 0.05); break; }
+      case 'tink': sy.fm(t, mtof(90 + Math.random() * 6), 0.12, 0.12 * v, { ratio: 3.3, index: 2, decay: 0.08, wet: 0.2 }); break;
       case 'push': { const g = sy.noise(t, 1.4, 0.35 * v, { type: 'lowpass', f0: 400, f1: 100 }); sy.out(g, 0.3); sy.tone(t, 45, 1.4, 0.25 * v, 'sawtooth', { filter: 120, wet: 0.2 }); break; }
       case 'secret': [0, 1, 2, 3, 4].forEach((i) => sy.fm(t + i * 0.08, mtof(72 + [0, 4, 7, 12, 16][i]), 0.3, 0.14 * v, { ratio: 3.5, index: 1, decay: 0.2, wet: 0.4 })); break;
       case 'pickup': sy.fm(t, mtof(79), 0.1, 0.18 * v, { ratio: 2, index: 1.2, decay: 0.1, wet: 0.2 }); sy.fm(t + 0.07, mtof(86), 0.2, 0.18 * v, { ratio: 2, index: 1.2, decay: 0.15, wet: 0.3 }); break;
