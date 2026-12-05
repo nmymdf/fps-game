@@ -151,7 +151,7 @@ body.boss-on #modehud{top:9vh}
 .panel h2{margin:0 0 2vh;font-size:clamp(34px,5.4vh,60px);color:#f0cf74;letter-spacing:.2em}
 .row{display:flex;justify-content:space-between;gap:4vw;font-size:clamp(24px,4vh,44px);padding:.5vh 0;border-bottom:1px solid rgba(214,170,70,.2)}
 .row span:last-child{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
-.help{display:grid;grid-template-columns:auto auto;gap:1.2vh 3vw;font-size:clamp(22px,3.7vh,40px);text-align:left}
+.help{display:grid;grid-template-columns:auto auto;gap:.35vh 3vw;font-size:clamp(18px,3vh,34px);text-align:left}
 .help b{color:#e8c25a;font-weight:700}
 .hint{margin-top:3vh;font-size:clamp(20px,3.2vh,34px);color:#cbbd96}
 .slider{display:flex;align-items:center;gap:2vw;font-size:clamp(24px,4vh,44px);margin:1.4vh 0}
@@ -210,9 +210,12 @@ export function mountUI() {
     <b>滑鼠移動</b><span>轉頭、瞄準</span>
     <b>滑鼠左鍵　或　F</b><span>開槍</span>
     <b>E　或　空白鍵</b><span>開門、推牆、搭電梯</span>
-    <b>1 ～ 5　或　滑鼠滾輪</b><span>換武器</span>
+    <b>1 ～ 6　或　滑鼠滾輪</b><span>換武器</span>
+    <b>按住 G 再放開</b><span>丟手榴彈（按越久丟越遠）</span>
+    <b>滑鼠右鍵</b><span>狙擊槍開鏡／收鏡</span>
     <b>R</b><span>換彈匣</span>
-    <b>Tab　或　M</b><span>看地圖</span>
+    <b>Tab</b><span>看地圖</span>
+    <b>M</b><span>音樂開／關</span>
     <b>Esc</b><span>暫停、設定</span>
   </div><div class="hint">牆壁有可疑裂縫時，面對它按 E，可能有秘密房間！</div><div class="menu" style="margin-top:3vh"><button class="btn sel" data-act="back">返回</button></div></div></div>
   <div class="screen dim" id="s-pause"><div class="panel"><h2>暫停</h2>

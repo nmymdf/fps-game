@@ -106,7 +106,7 @@ function enableShadows(root) {
 function loadWorld(i) {
   disposeWorld();
   G.levelIndex = i;
-  G.lv = generateLevel(i, diffK());
+  G.lv = generateLevel(i, G.endless ? { ...diffK(), cnt: diffK().cnt * (1 + 0.1 * G.endless.depth), elite: diffK().elite * (1 + 0.2 * G.endless.depth), seed: G.endless.seed } : diffK());
   G.world = new World(G.lv, scene, settings.quality); G.world.onThunder = () => audio.sfx('thunder');
   enableShadows(G.world.group);
   G.world.onDoor = (a, x, z, kind) => audio.sfx(a === 'open' ? 'door_open' : 'door_close', x, z);
@@ -667,11 +667,12 @@ function finishLevel() {
   const sb = st * 500; P.score += sb; P.coins += Math.round(sb * 0.25);
   { const best = load().stars || {}; best[G.levelIndex] = Math.max(best[G.levelIndex] || 0, st); save({ stars: best }); }
   G.mode = 'sum'; audio.stop(0.3); audio.jingle('clear'); if (document.pointerLockElement) document.exitPointerLock();
-  $('sum-t').textContent = `第 ${G.levelIndex + 1} 關　${G.lv.cfg.name}　完成`;
+  $('sum-t').textContent = `${lvLabel()}　${G.lv.cfg.name}　完成`;
   $('sum-rows').innerHTML = `<div class="row"><span>擊倒敵人</span><span>${s.kills} / ${s.kTotal}</span></div><div class="row"><span>找到寶物</span><span>${s.tr} / ${s.tTotal}</span></div><div class="row"><span>發現秘密</span><span>${s.sec} / ${s.sTotal}</span></div><div class="row"><span>花費時間</span><span>${fmtTime(s.time)}</span></div>${notes.map((n) => `<div class="row gold"><span>${n}</span><span></span></div>`).join('')}<div class="row"><span>目前分數</span><span>${P.score}</span></div>`;
   $('sum-rows').insertAdjacentHTML('afterbegin', `<div class="stars">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></div><div class="stars-l">擊倒 9 成・寶物 7 成・秘密全找　各得一顆星${st ? `（星星獎勵 +${sb}）` : ''}</div>`);
   $('sum-h').textContent = G.levelIndex < LEVELS.length - 1 ? '按 Enter 前往下一關' : '按 Enter 繼續';
-  save({ level: Math.min(LEVELS.length - 1, G.levelIndex + 1), score: P.score, coins: P.coins, upg: P.upg });
+  if (G.endless) save({ endlessBest: Math.max(load().endlessBest || 0, G.endless.depth) });
+  else save({ level: Math.min(LEVELS.length - 1, G.levelIndex + 1), score: P.score, coins: P.coins, upg: P.upg });
   showScreen('s-sum');
 }
 function victory() {
@@ -679,7 +680,7 @@ function victory() {
   const s = stats();
   $('win-rows').innerHTML = `<div class="row"><span>擊倒敵人</span><span>${s.kills} / ${s.kTotal}</span></div><div class="row"><span>最終分數</span><span>${P.score}</span></div>`;
   save({ level: 0, score: 0, best: Math.max(load().best || 0, P.score) });
-  showMenu('m-win', [{ label: '回主選單', act: toTitle }]);
+  showMenu('m-win', [{ label: '進入無盡模式', act: () => { hideScreens(); G.endless = { depth: 1 }; P.nades = Math.max(P.nades || 0, 2); startLevel(endlessPick(), false); } }, { label: '回主選單', act: toTitle }]);
   showScreen('s-win');
 }
 
@@ -722,6 +723,7 @@ function toTitle() {
   G.mode = 'title'; audio.stop(0.4); loadWorld(0); populateTitle();
   const sv = load(); const items = [{ label: '開始新遊戲', act: () => diffMenu(0, 0) }];
   if (sv.level > 0) items.push({ label: `繼續遊戲（第 ${sv.level + 1} 關）`, act: () => diffMenu(sv.level, sv.score || 0) });
+  items.push({ label: `無盡模式${sv.endlessBest ? `（最佳 第 ${sv.endlessBest} 層）` : ''}`, act: () => startEndless() });
   items.push({ label: '操作說明', act: () => { menuReturn = 'title'; showHelp(); } });
   showMenu('m-title', items); showScreen('s-title'); $('fade').style.opacity = 0;
   setTimeout(() => { audio.play('courtyard', 0.35, 0); }, 100);
@@ -735,6 +737,7 @@ function diffMenu(lvl, score) {
 function toTitleMenu() {
   const sv = load(); const items = [{ label: '開始新遊戲', act: () => diffMenu(0, 0) }];
   if (sv.level > 0) items.push({ label: `繼續遊戲（第 ${sv.level + 1} 關）`, act: () => diffMenu(sv.level, sv.score || 0) });
+  items.push({ label: `無盡模式${sv.endlessBest ? `（最佳 第 ${sv.endlessBest} 層）` : ''}`, act: () => startEndless() });
   items.push({ label: '操作說明', act: () => { menuReturn = 'title'; showHelp(); } });
   showMenu('m-title', items);
 }
@@ -748,24 +751,40 @@ function populateTitle() {
 
 function newGame(levelIdx, score) {
   const sv = load(); if (levelIdx > 0 && sv.level === levelIdx) { P.coins = sv.coins || 0; P.upg = { dmg: 0, run: 0, ...(sv.upg || {}) }; } else { P.coins = 0; P.upg = { dmg: 0, run: 0 }; }
-  audio.init(); applyLoadout(loadoutFor(levelIdx)); P.score = score; P.lives = 3; P.nades = 2; startLevel(levelIdx, true);
+  G.endless = null;
+  audio.init(); applyLoadout(loadoutFor(levelIdx)); P.score = score; P.lives = 3; P.nades = 2;
+  if (levelIdx > 0 && sv.level === levelIdx && sv.kit) { applyLoadout(sv.kit); P.lives = sv.kit.lives || 3; P.nades = sv.kit.nades ?? 2; P.hp = sv.kit.hp || 100; P.armor = sv.kit.armor || 0; }
+  startLevel(levelIdx, true);
 }
+function lvLabel(i = G.levelIndex) { return G.endless ? `無盡 第 ${G.endless.depth} 層` : `第 ${i + 1} 關`; }
+const ENDLESS_POOL = [0, 1, 2, 4, 5, 7, 8, 10, 11];
+function endlessPick() { const d = G.endless.depth; G.endless.seed = 100000 + Math.floor(Math.random() * 900000); return d % 5 === 0 ? 12 : ENDLESS_POOL[Math.floor(Math.random() * ENDLESS_POOL.length)]; }
+function startEndless() {
+  const go = (d) => () => {
+    settings.diff = d; save({ settings });
+    audio.init(); applyLoadout(loadoutFor(12)); P.score = 0; P.lives = 3; P.nades = 3; P.coins = 0; P.upg = { dmg: 0, run: 0 };
+    G.endless = { depth: 1 }; startLevel(endlessPick(), true);
+  };
+  showMenu('m-title', [{ label: '輕鬆', act: go('easy') }, { label: '普通', act: go('normal') }, { label: '困難', act: go('hard') }, { label: '返回', act: () => toTitleMenu() }]);
+}
+function endlessNext() { G.endless.depth++; startLevel(endlessPick(), false); }
 function startLevel(i, fresh) {
   $('fade').style.opacity = 1;
   G.mode = 'loading'; audio.stop(0.4);
   setTimeout(async () => {
-    await prefetch(LEVELS[i].theme, `第 ${i + 1} 關　${LEVELS[i].name}`);
+    await prefetch(LEVELS[i].theme, `${lvLabel(i)}　${LEVELS[i].name}`);
     loadWorld(i);
     $('load-b').style.width = '100%'; await raf2();
     G.snapshot = { weapons: { ...P.weapons }, mag: { ...P.mag }, ammo: { ...P.ammo }, hp: Math.max(P.hp, 60), armor: P.armor, cur: P.cur, nades: P.nades || 0 };
     P.hp = Math.max(P.hp, 60); P.ammo.bullets = Math.max(P.ammo.bullets, 40);
     G.snapshot.ammo = { ...P.ammo }; G.snapshot.hp = P.hp;
+    if (!G.endless && i > 0) save({ level: i, score: P.score, coins: P.coins, upg: P.upg, kit: { ...G.snapshot, lives: P.lives, armor: P.armor } });
     G.mode = 'playing';
     populate(fresh);
     vm.show(P.cur); vm.next = null; vm.switchT = 1; vm.reloadT = 0;
     hideScreens(); setHudVisible(true);
-    $('lvname').textContent = `第 ${i + 1} 關`; $('boss').classList.toggle('on', false);
-    toast(`第 ${i + 1} 關　${G.lv.cfg.name}`);
+    $('lvname').textContent = lvLabel(i); $('boss').classList.toggle('on', false);
+    toast(`${lvLabel(i)}　${G.lv.cfg.name}`);
     if (i === 0 && fresh) setTimeout(() => toast('找到金色/銀色鑰匙，打開鎖住的門'), 600);
     audio.play(G.lv.cfg.theme, LEVELS[i].boss ? 0.5 : 0.22, MUSIC_FOR[i] ?? (i % 6));
     $('fade').style.opacity = 0;
@@ -828,6 +847,7 @@ function shopKey(c) {
   else if (c === 'Enter' || c === 'NumpadEnter') { if (!buyShop()) closeShop(); }
 }
 function nextLevel() {
+  if (G.endless) { endlessNext(); return; }
   if (G.levelIndex >= LEVELS.length - 1) { victory(); return; }
   startLevel(G.levelIndex + 1, false);
 }
@@ -875,7 +895,7 @@ window.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(c)) e.preventDefault();
   if (G.mode === 'title') { menuKey(c); return; }
   if (G.mode === 'help') { if (c === 'Enter' || c === 'Escape' || c === 'Space' || c === 'Backspace') closeHelp(); return; }
-  if (G.mode === 'sum') { if (c === 'Enter' || c === 'Space') { if (G.levelIndex >= LEVELS.length - 1) { hideScreens(); nextLevel(); } else openShop(); } return; }
+  if (G.mode === 'sum') { if (c === 'Enter' || c === 'Space') { if (!G.endless && G.levelIndex >= LEVELS.length - 1) { hideScreens(); nextLevel(); } else openShop(); } return; }
   if (G.mode === 'shop') { shopKey(c); return; }
   if (G.mode === 'win') { menuKey(c); return; }
   if (G.mode === 'dead') { if (c === 'Enter' || c === 'Space') retryLevel(); else menuKey(c); return; }
@@ -905,7 +925,7 @@ window.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ======================= 地圖 =======================
 let mapOn = false;
-function toggleMap() { mapOn = !mapOn; $('map').classList.toggle('on', mapOn); if (mapOn) { $('mapt').textContent = `第 ${G.levelIndex + 1} 關　${G.lv.cfg.name}`; drawMap(ui.mapc, false); } }
+function toggleMap() { mapOn = !mapOn; $('map').classList.toggle('on', mapOn); if (mapOn) { $('mapt').textContent = `${lvLabel()}　${G.lv.cfg.name}`; drawMap(ui.mapc, false); } }
 function markSeen() {
   const w = G.world, W = w.W, gx = Math.floor(P.x / CELL), gz = Math.floor(P.z / CELL), R = 7;
   for (let z = gz - R; z <= gz + R; z++) for (let x = gx - R; x <= gx + R; x++) {
@@ -1069,4 +1089,4 @@ requestAnimationFrame(frame);
 (async () => { showScreen('s-load'); await loadPhotos(); await prefetch('courtyard', '載入中…'); toTitle(); })();
 
 // 測試／除錯接口
-window.__g = { throwNade, openShop, freeHostage, step: (dt) => frame(performance.now(), dt), G, P, keys, camera, eng, vm, fire, interact, startLevel, newGame, toTitle, pauseGame, switchWeapon, finishLevel, victory, damagePlayer, audio, WEAPONS, TYPES, settings, drawMap };
+window.__g = { startEndless, endlessNext, throwNade, openShop, freeHostage, step: (dt) => frame(performance.now(), dt), G, P, keys, camera, eng, vm, fire, interact, startLevel, newGame, toTitle, pauseGame, switchWeapon, finishLevel, victory, damagePlayer, audio, WEAPONS, TYPES, settings, drawMap };

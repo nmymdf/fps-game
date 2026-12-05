@@ -648,7 +648,7 @@ export function validate(level) {
 }
 
 export function generateLevel(index, opts = {}) {
-  const base = LEVELS[index].seed;
+  const base = opts.seed ?? LEVELS[index].seed;
   for (let t = 0; t < 400; t++) {
     const lv = gen(index, base + t * 7919, opts);
     if (!lv) continue;
